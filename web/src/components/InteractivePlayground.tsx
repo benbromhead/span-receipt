@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   Fingerprint,
+  FlaskConical,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -29,7 +31,11 @@ import {
   type SourceDocument,
 } from "../lib/verifier";
 import { sha256Sync, sha256WebCrypto } from "../lib/sha256";
-import { PLAYGROUND_PRESETS, type FixtureReplayBundle } from "../data/fixtures";
+import {
+  PLAYGROUND_PRESETS,
+  friendlyCaseTitle,
+  type FixtureReplayBundle,
+} from "../data/fixtures";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
@@ -43,11 +49,13 @@ export interface PlaygroundSeed {
 interface InteractivePlaygroundProps {
   bundle: FixtureReplayBundle;
   initialSeed: PlaygroundSeed | null;
+  onBackToResults: () => void;
 }
 
 export function InteractivePlayground({
   bundle,
   initialSeed,
+  onBackToResults,
 }: InteractivePlaygroundProps) {
   const defaultPreset = PLAYGROUND_PRESETS[0];
 
@@ -177,7 +185,7 @@ export function InteractivePlayground({
     setText(src.text);
     setStart(span ? span.start : 0);
     setEnd(span ? span.end : Math.min(20, splitCodePoints(src.text).length));
-    setActiveLabel(`Fixture: ${c.case_id}`);
+    setActiveLabel(friendlyCaseTitle(c.case_id, bundle.mode));
     setTamperSha(c.outcome === "identity_mismatch");
   };
 
@@ -210,7 +218,37 @@ export function InteractivePlayground({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Presets & Fixture Loader Bar */}
+      {/* Clear Sandbox Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/45 px-4 py-3 shadow-2xs">
+        <div className="flex items-start gap-2.5">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-900 text-white">
+            <FlaskConical className="h-3.5 w-3.5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-950">
+                Try It Yourself: Highlighting Playground
+              </h2>
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                Interactive sandbox · runs locally
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Edit text or drag the start/end sliders to compare verified code-point highlighting against standard JavaScript <code className="font-mono">.slice()</code>.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onBackToResults}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Measured Results
+        </button>
+      </div>
+
+      {/* Presets & Case Loader Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -241,11 +279,11 @@ export function InteractivePlayground({
 
         <div className="flex items-center gap-2">
           <label className="text-[11px] font-medium text-slate-500" htmlFor="fixture-loader">
-            Load fixture:
+            Load test case:
           </label>
           <select
             id="fixture-loader"
-            className="rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] text-slate-800"
+            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800"
             value=""
             onChange={(e) => {
               const found = bundle.cases.find((c) => c.case_id === e.target.value);
@@ -257,7 +295,7 @@ export function InteractivePlayground({
             </option>
             {bundle.cases.map((c) => (
               <option key={c.case_id} value={c.case_id}>
-                {c.case_id}
+                {friendlyCaseTitle(c.case_id, bundle.mode)}
               </option>
             ))}
           </select>

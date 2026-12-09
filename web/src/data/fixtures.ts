@@ -201,29 +201,49 @@ export function buildOffsetDriftPoints(bundle: FixtureReplayBundle): OffsetDrift
   return points;
 }
 
+export function friendlyCaseTitle(caseId: string, mode: DataMode = "live"): string {
+  const liveMap: Record<string, string> = {
+    "case-01-astral-emoji": "1. Emoji before quote (45-minute hold)",
+    "case-02-combining-mark": "2. Accented letters (combining marks)",
+    "case-03-typographic-punct": "3. Curly quotes & currency symbols",
+    "case-04-crlf-and-html": "4. Windows line breaks & literal HTML",
+    "case-05-wrong-clause-verbatim": "5. Enterprise refund window (decoy clause nearby)",
+    "case-06-digest-mismatch": "6. Special symbol appendix (SHA-256 check)",
+    "case-07-correct-abstention": "7. Unstated GPU model (should say 'Not found')",
+    "case-08-false-abstention": "8. Signing key rotation cadence",
+  };
+  const fixtureMap: Record<string, string> = {
+    ...liveMap,
+    "case-05-wrong-clause-verbatim": "5. Real quote from wrong clause (trap demo)",
+    "case-06-digest-mismatch": "6. Wrong document fingerprint (rejected)",
+    "case-08-false-abstention": "8. Signing key rotation (missed — said 'Not found')",
+  };
+  return (mode === "live" ? liveMap[caseId] : fixtureMap[caseId]) ?? caseId;
+}
+
 export function shortCaseLabel(caseId: string, mode: DataMode = "fixture"): string {
   if (mode === "live") {
     const liveMap: Record<string, string> = {
-      "case-01-astral-emoji": "01 Astral",
-      "case-02-combining-mark": "02 NFD",
-      "case-03-typographic-punct": "03 Punct",
-      "case-04-crlf-and-html": "04 CRLF/XSS",
-      "case-05-wrong-clause-verbatim": "05 Ent. Tier",
+      "case-01-astral-emoji": "01 Emoji",
+      "case-02-combining-mark": "02 Accents",
+      "case-03-typographic-punct": "03 Quotes",
+      "case-04-crlf-and-html": "04 CRLF/HTML",
+      "case-05-wrong-clause-verbatim": "05 Refund",
       "case-06-digest-mismatch": "06 Appendix",
-      "case-07-correct-abstention": "07 Abstain",
-      "case-08-false-abstention": "08 Key Rotate",
+      "case-07-correct-abstention": "07 Not found",
+      "case-08-false-abstention": "08 Key rotate",
     };
     return liveMap[caseId] ?? caseId;
   }
   const map: Record<string, string> = {
-    "case-01-astral-emoji": "01 Astral",
-    "case-02-combining-mark": "02 NFD",
-    "case-03-typographic-punct": "03 Punct",
-    "case-04-crlf-and-html": "04 CRLF/XSS",
-    "case-05-wrong-clause-verbatim": "05 Wrong Clause",
-    "case-06-digest-mismatch": "06 SHA Reject",
-    "case-07-correct-abstention": "07 Abstain OK",
-    "case-08-false-abstention": "08 False Abst.",
+    "case-01-astral-emoji": "01 Emoji",
+    "case-02-combining-mark": "02 Accents",
+    "case-03-typographic-punct": "03 Quotes",
+    "case-04-crlf-and-html": "04 CRLF/HTML",
+    "case-05-wrong-clause-verbatim": "05 Wrong clause",
+    "case-06-digest-mismatch": "06 Wrong doc",
+    "case-07-correct-abstention": "07 Not found",
+    "case-08-false-abstention": "08 Missed",
   };
   return map[caseId] ?? caseId;
 }

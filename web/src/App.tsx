@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { FlaskConical, Radio, ShieldCheck } from "lucide-react";
-import { runFixtureReplay, runLiveReplay, type DataMode } from "./data/fixtures";
+import {
+  friendlyCaseTitle,
+  runFixtureReplay,
+  runLiveReplay,
+  type DataMode,
+} from "./data/fixtures";
 import type { CaseResult, SourceDocument } from "./lib/verifier";
 import { FixtureWorkbench } from "./components/FixtureWorkbench";
 import {
@@ -37,7 +42,7 @@ export function App() {
   const handleOpenInPlayground = (caseResult: CaseResult, source: SourceDocument) => {
     const span = caseResult.receipt.spans[0] ?? caseResult.expected_spans[0];
     setPlaygroundSeed({
-      label: `${dataMode === "live" ? "Live osp-gen1" : "Fixture"}: ${caseResult.case_id}`,
+      label: friendlyCaseTitle(caseResult.case_id, dataMode),
       text: source.text,
       start: span ? span.start : 0,
       end: span ? span.end : 24,
@@ -49,29 +54,52 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Top Header Bar */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+          {/* Brand + Status */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
               <ShieldCheck className="h-4.5 w-4.5 text-emerald-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-mono text-sm font-bold tracking-tight text-slate-950">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-mono text-base font-bold tracking-tight text-slate-950">
                   span-receipt
                 </h1>
-                <span className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600 xl:inline">
-                  Citation Highlight Verifier
-                </span>
+                {activeTab === "playground" ? (
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-indigo-900"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+                    HIGHLIGHTING PLAYGROUND · RUNS LOCALLY
+                  </div>
+                ) : dataMode === "live" && liveBundle.liveSummary ? (
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-emerald-950"
+                  >
+                    <Radio className="h-3 w-3 text-emerald-600" />
+                    LIVE RUN · {liveBundle.liveSummary.model} · {liveBundle.liveSummary.run_date}
+                  </div>
+                ) : (
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-amber-900"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    OFFLINE SAMPLE DATA · LIVE NOT RUN
+                  </div>
+                )}
               </div>
-              <p className="text-[11px] text-slate-500">
-                Will a cited quote highlight the right words in your app—and fail when a model quotes the wrong clause?
+              <p className="text-[11.5px] text-slate-500">
+                Verify exact highlighting across emoji, accents &amp; Windows line breaks—and catch
+                real quotes from the wrong clause
               </p>
             </div>
           </div>
 
-          {/* Center Controls: Dataset Segmented Toggle + Playground Button */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Right Controls: Dataset Segmented Toggle + Playground Button */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div
               role="tablist"
               aria-label="Run dataset source"
@@ -95,7 +123,7 @@ export function App() {
                       : "bg-slate-400"
                   }`}
                 />
-                Live osp-gen1 (2026-12-09)
+                Live osp-gen1 run
               </button>
               <button
                 type="button"
@@ -115,7 +143,7 @@ export function App() {
                       : "bg-slate-400"
                   }`}
                 />
-                Synthetic Fixture
+                Offline sample data
               </button>
             </div>
 
@@ -131,43 +159,14 @@ export function App() {
               }`}
             >
               <FlaskConical className="h-3.5 w-3.5 text-indigo-600" />
-              Playground
+              Highlighting Playground
             </button>
-          </div>
-
-          {/* Honest Mode Badge */}
-          <div className="flex items-center gap-2">
-            {activeTab === "playground" ? (
-              <div
-                role="status"
-                className="inline-flex items-center gap-2 rounded-full border border-indigo-300 bg-indigo-50 px-3 py-1 text-[11px] font-bold tracking-wide text-indigo-900 shadow-2xs"
-              >
-                <span className="h-2 w-2 rounded-full bg-indigo-600" />
-                INTERACTIVE PLAYGROUND · LOCAL VERIFIER
-              </div>
-            ) : dataMode === "live" && liveBundle.liveSummary ? (
-              <div
-                role="status"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-950 shadow-2xs"
-              >
-                <Radio className="h-3 w-3 text-emerald-600" />
-                LIVE RUN · {liveBundle.liveSummary.model} · {liveBundle.liveSummary.run_date}
-              </div>
-            ) : (
-              <div
-                role="status"
-                className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-900 shadow-2xs"
-              >
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN
-              </div>
-            )}
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1440px] px-4 py-3">
+      <main className="mx-auto max-w-[1440px] px-4 py-4">
         {activeTab === "workbench" ? (
           <FixtureWorkbench
             bundle={bundle}
@@ -175,9 +174,14 @@ export function App() {
             selectedCaseId={selectedCaseId}
             onSelectCase={setSelectedCaseId}
             onOpenInPlayground={handleOpenInPlayground}
+            onSwitchToPlayground={() => setActiveTab("playground")}
           />
         ) : (
-          <InteractivePlayground bundle={bundle} initialSeed={playgroundSeed} />
+          <InteractivePlayground
+            bundle={bundle}
+            initialSeed={playgroundSeed}
+            onBackToResults={() => setActiveTab("workbench")}
+          />
         )}
       </main>
     </div>

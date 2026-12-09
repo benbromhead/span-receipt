@@ -3,9 +3,9 @@ import {
   ArrowRight,
   CheckCircle2,
   FileWarning,
+  FlaskConical,
   MinusCircle,
   ShieldAlert,
-  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import {
@@ -15,7 +15,11 @@ import {
   type SourceDocument,
   type SummaryMetrics,
 } from "../lib/verifier";
-import { buildOffsetDriftPoints, type FixtureReplayBundle } from "../data/fixtures";
+import {
+  buildOffsetDriftPoints,
+  friendlyCaseTitle,
+  type FixtureReplayBundle,
+} from "../data/fixtures";
 import { SourceHighlightViewer } from "./SourceHighlightViewer";
 import { ChartsRow } from "./ChartsRow";
 import { OspGen1Explainer } from "./OspGen1Explainer";
@@ -26,61 +30,62 @@ interface FixtureWorkbenchProps {
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
   onOpenInPlayground: (caseResult: CaseResult, source: SourceDocument) => void;
+  onSwitchToPlayground: () => void;
 }
 
 function outcomeBadge(outcome: CaseOutcome): { label: string; className: string } {
   switch (outcome) {
     case "correct_citation":
       return {
-        label: "PASS · CITATION",
+        label: "Pass · Exact quote",
         className: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
       };
     case "correct_abstention":
       return {
-        label: "PASS · ABSTAIN",
+        label: "Pass · Correct 'Not found'",
         className: "bg-teal-50 text-teal-700 ring-1 ring-teal-200",
       };
     case "valid_slice_wrong_evidence":
       return {
-        label: "FAIL · WRONG CLAUSE",
+        label: "Fail · Real quote, wrong clause",
         className: "bg-rose-600 text-white shadow-xs",
       };
     case "identity_mismatch":
       return {
-        label: "FAIL · SHA REJECT",
+        label: "Fail · Wrong document",
         className: "bg-rose-100 text-rose-800 ring-1 ring-rose-300",
       };
     case "missed_answer":
       return {
-        label: "FAIL · FALSE ABSTAIN",
+        label: "Fail · Missed (said 'Not found')",
         className: "bg-amber-100 text-amber-900 ring-1 ring-amber-300",
       };
     default:
       return {
-        label: `FAIL · ${outcome}`,
+        label: `Fail · ${outcome}`,
         className: "bg-rose-100 text-rose-800 ring-1 ring-rose-300",
       };
   }
 }
 
-function axisMiniPill(value: boolean | null, label: string) {
+function checkMiniPill(value: boolean | null, label: string) {
   if (value === true) {
     return (
-      <span className="rounded bg-emerald-100/90 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-emerald-800">
-        {label}:✓
+      <span className="rounded bg-emerald-100/90 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-800">
+        {label} ✓
       </span>
     );
   }
   if (value === false) {
     return (
-      <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-rose-800">
-        {label}:✗
+      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-rose-800">
+        {label} ✗
       </span>
     );
   }
   return (
-    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-slate-500">
-      {label}:—
+    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-medium text-slate-500">
+      {label} —
     </span>
   );
 }
@@ -89,37 +94,39 @@ function KpiStrip({ summary }: { summary: SummaryMetrics }) {
   const recallPct =
     summary.answerable_recall !== null ? `${(summary.answerable_recall * 100).toFixed(1)}%` : "n/a";
   const abstainPct =
-    summary.abstention_accuracy !== null ? `${(summary.abstention_accuracy * 100).toFixed(0)}%` : "n/a";
+    summary.abstention_accuracy !== null
+      ? `${(summary.abstention_accuracy * 100).toFixed(0)}%`
+      : "n/a";
 
   const cards = [
     {
       label: "Overall Passed",
       value: `${summary.overall_passed_count} / ${summary.total_cases}`,
-      detail: `Identity valid ${summary.identity_valid_count}/${summary.total_cases} · ${summary.identity_mismatch_count} SHA reject${summary.identity_mismatch_count === 1 ? "" : "s"}`,
+      detail: `Document SHA-256 valid ${summary.identity_valid_count}/${summary.total_cases} · ${summary.identity_mismatch_count} rejected`,
       accent: "border-l-emerald-500",
     },
     {
-      label: "Exact Highlight Valid",
+      label: "Exact Quotes",
       value: `${summary.valid_slice_count} / ${summary.cited_cases}`,
-      detail: `${summary.valid_slice_wrong_evidence_count} verbatim wrong-clause trap${summary.valid_slice_wrong_evidence_count === 1 ? "" : "s"}`,
+      detail: `${summary.valid_slice_wrong_evidence_count} 'real quote, wrong clause' trap${summary.valid_slice_wrong_evidence_count === 1 ? "" : "s"}`,
       accent: "border-l-indigo-500",
     },
     {
-      label: "Answerable Recall",
+      label: "Answered Correctly",
       value: `${summary.answerable_correct_count} / ${summary.answerable_cases}`,
-      detail: `${recallPct} · ${summary.false_abstention_count} false abstention${summary.false_abstention_count === 1 ? "" : "s"}`,
+      detail: `${recallPct} · ${summary.false_abstention_count} missed (said 'Not found')`,
       accent: "border-l-amber-500",
     },
     {
-      label: "Correct Abstentions",
+      label: "Correct 'Not found'",
       value: `${summary.unanswerable_correct_abstention_count} / ${summary.unanswerable_cases}`,
-      detail: `${abstainPct} abstention accuracy`,
+      detail: `${abstainPct} on unstated facts`,
       accent: "border-l-teal-500",
     },
     {
-      label: "Broken Naive JS Highlights",
+      label: "Broken JS .slice() Highlights",
       value: `${summary.naive_js_utf16_failure_count} / ${summary.valid_spans_checked}`,
-      detail: "100% shifted by JS text.slice()",
+      detail: "100% shifted to wrong words",
       accent: "border-l-rose-500",
     },
   ];
@@ -152,6 +159,7 @@ export function FixtureWorkbench({
   selectedCaseId,
   onSelectCase,
   onOpenInPlayground,
+  onSwitchToPlayground,
 }: FixtureWorkbenchProps) {
   const activeCase =
     bundle.cases.find((c) => c.case_id === selectedCaseId) ?? bundle.cases[0];
@@ -159,9 +167,38 @@ export function FixtureWorkbench({
   const firstSpan = activeCase.receipt.spans[0] ?? null;
   const driftPoints = buildOffsetDriftPoints(bundle);
 
+  // Plain-English Check 1: Exact text match (document SHA-256 + exact character highlight)
+  const check1State: "pass" | "na" | "fail" = !activeCase.identity_valid
+    ? "fail"
+    : activeCase.valid_span === true
+      ? "pass"
+      : activeCase.valid_span === null
+        ? "na"
+        : "fail";
+
+  // Plain-English Check 2: Answers the actual question (right clause)
+  const check2State: "pass" | "na" | "fail" =
+    activeCase.expected_outcome === "abstain"
+      ? activeCase.abstained
+        ? "na"
+        : "fail"
+      : activeCase.right_evidence === true
+        ? "pass"
+        : "fail";
+
+  // Plain-English Check 3: Says 'Not found' when unstated
+  const check3State: "pass" | "na" | "fail" =
+    activeCase.expected_outcome === "abstain"
+      ? activeCase.right_abstention === true
+        ? "pass"
+        : "fail"
+      : activeCase.outcome === "missed_answer"
+        ? "fail"
+        : "na";
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* How osp-gen1 is used + Measured Performance Strip */}
+    <div className="flex flex-col gap-3.5">
+      {/* Top Story + Approach Comparison + Measured Telemetry */}
       {liveReference.liveSummary && (
         <OspGen1Explainer
           mode={bundle.mode}
@@ -170,34 +207,47 @@ export function FixtureWorkbench({
         />
       )}
 
+      {/* Section Divider: Measured Results */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pt-0.5">
+        <div>
+          <h2 className="text-sm font-bold tracking-tight text-slate-900">
+            {bundle.mode === "live"
+              ? "Measured Results (Live osp-gen1 Run)"
+              : "Offline Sample Data Results"}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Inspect all 8 tricky cases across 3 independent checks: exact text match, clause relevance, and saying &apos;Not found&apos; when unstated.
+          </p>
+        </div>
+      </div>
+
       {/* Row 1: KPI Strip */}
       <KpiStrip summary={bundle.summary} />
 
-      {/* Row 2: 8-Case List + 3-Axis Receipt Inspector */}
+      {/* Row 2: 8-Case List + 3-Check Inspector */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left: 8 Cases List */}
         <aside className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:col-span-4">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-3 py-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-              {bundle.mode === "live" ? "Live osp-gen1 Cases" : "Fixture Cases"} (
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              {bundle.mode === "live" ? "Live Test Cases" : "Offline Sample Cases"} (
               {bundle.cases.length})
-            </h2>
-            <span className="font-mono text-[10px] text-slate-500">
-              {bundle.fixtureId}
-            </span>
+            </h3>
+            <span className="text-[10.5px] font-medium text-slate-500">Click to inspect</span>
           </div>
           <div className="thin-scroll divide-y divide-slate-100 overflow-y-auto">
             {bundle.cases.map((c) => {
               const isSelected = c.case_id === activeCase.case_id;
               const badge = outcomeBadge(c.outcome);
               const isWrongClause = c.outcome === "valid_slice_wrong_evidence";
+              const title = friendlyCaseTitle(c.case_id, bundle.mode);
 
               return (
                 <button
                   key={c.case_id}
                   type="button"
                   onClick={() => onSelectCase(c.case_id)}
-                  className={`flex w-full flex-col gap-1 px-3 py-2 text-left transition ${
+                  className={`flex w-full flex-col gap-1.5 px-3 py-2.5 text-left transition ${
                     isSelected
                       ? isWrongClause
                         ? "bg-rose-50/90 ring-1 ring-inset ring-rose-300"
@@ -205,9 +255,9 @@ export function FixtureWorkbench({
                       : "hover:bg-slate-50"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-[11px] font-semibold text-slate-900">
-                      {c.case_id}
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11.5px] font-semibold leading-snug text-slate-900">
+                      {title}
                     </span>
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-wide ${badge.className}`}
@@ -216,15 +266,27 @@ export function FixtureWorkbench({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[11px] text-slate-600">{c.title}</span>
+                    <span className="truncate text-[10.5px] text-slate-500">{c.question}</span>
                     <div className="flex shrink-0 items-center gap-1">
-                      {axisMiniPill(c.identity_valid, "ID")}
-                      {axisMiniPill(c.valid_span, "SL")}
-                      {axisMiniPill(
+                      {checkMiniPill(
+                        !c.identity_valid ? false : c.valid_span,
+                        "Text",
+                      )}
+                      {checkMiniPill(
+                        c.expected_outcome === "abstain"
+                          ? c.abstained
+                            ? null
+                            : false
+                          : c.right_evidence,
+                        "Clause",
+                      )}
+                      {checkMiniPill(
                         c.expected_outcome === "abstain"
                           ? c.right_abstention
-                          : c.right_evidence,
-                        c.expected_outcome === "abstain" ? "AB" : "EV",
+                          : c.outcome === "missed_answer"
+                            ? false
+                            : null,
+                        "Not found",
                       )}
                     </div>
                   </div>
@@ -234,14 +296,14 @@ export function FixtureWorkbench({
           </div>
         </aside>
 
-        {/* Right: Active Case 3-Axis Inspector */}
+        {/* Right: Active Case 3-Check Inspector */}
         <section className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-8">
           {/* Case Header */}
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-bold text-slate-900">
-                  {activeCase.case_id}
+                <span className="text-xs font-bold text-slate-950">
+                  {friendlyCaseTitle(activeCase.case_id, bundle.mode)}
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${
@@ -250,20 +312,17 @@ export function FixtureWorkbench({
                 >
                   {outcomeBadge(activeCase.outcome).label}
                 </span>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
-                  {activeCase.source_id}
-                </span>
                 {activeCase.live_metrics && (
                   <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800 ring-1 ring-emerald-200">
                     {activeCase.live_metrics.input_uncached_tokens} tok · $
-                    {activeCase.live_metrics.measured_cost.toFixed(6)} · prov{" "}
-                    {activeCase.live_metrics.provider_latency_ms}ms · e2e{" "}
-                    {Math.round(activeCase.live_metrics.end_to_end_ms)}ms
+                    {activeCase.live_metrics.measured_cost.toFixed(6)} ·{" "}
+                    {activeCase.live_metrics.provider_latency_ms}ms server ·{" "}
+                    {Math.round(activeCase.live_metrics.end_to_end_ms)}ms e2e
                   </span>
                 )}
               </div>
               <p className="mt-1 text-xs font-medium text-slate-700">
-                <span className="font-semibold text-slate-500">Q:</span> {activeCase.question}
+                <span className="font-semibold text-slate-500">Question:</span> {activeCase.question}
               </p>
             </div>
 
@@ -272,143 +331,164 @@ export function FixtureWorkbench({
               onClick={() => onOpenInPlayground(activeCase, activeSource)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
             >
-              Open in Playground
+              Try in Playground
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* 3-Axis Independent Verdict Cards */}
+          {/* 3 Plain-English Verification Check Cards */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {/* Axis 1: Source Identity */}
+            {/* Check 1: Exact text match */}
             <div
               className={`rounded-lg border p-2.5 ${
-                activeCase.identity_valid
+                check1State === "pass"
                   ? "border-emerald-200 bg-emerald-50/50"
-                  : "border-rose-400 bg-rose-50 ring-1 ring-rose-300"
+                  : check1State === "na"
+                    ? "border-slate-200 bg-slate-50"
+                    : "border-rose-400 bg-rose-50 ring-1 ring-rose-300"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Check 1 · Same Document
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
+                  1. Exact text match
                 </span>
-                {activeCase.identity_valid ? (
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                {check1State === "pass" ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : check1State === "na" ? (
+                  <MinusCircle className="h-4 w-4 text-slate-400" />
                 ) : (
                   <ShieldAlert className="h-4 w-4 text-rose-600" />
                 )}
               </div>
               <div
                 className={`mt-1 text-xs font-bold ${
-                  activeCase.identity_valid ? "text-emerald-800" : "text-rose-800"
-                }`}
-              >
-                {activeCase.identity_valid
-                  ? "PASS · SHA-256 Verified"
-                  : `REJECTED · ${activeCase.identity_error}`}
-              </div>
-              <div className="mt-0.5 truncate font-mono text-[10px] text-slate-600">
-                {activeCase.identity_valid
-                  ? `sha256: ${activeCase.receipt.actual_sha256?.slice(0, 16)}…`
-                  : `claimed ${activeCase.receipt.claimed_sha256.slice(0, 10)}… ≠ actual ${activeCase.receipt.actual_sha256?.slice(0, 10)}…`}
-              </div>
-            </div>
-
-            {/* Axis 2: Structural Slice Validity */}
-            <div
-              className={`rounded-lg border p-2.5 ${
-                activeCase.valid_span === true
-                  ? "border-emerald-200 bg-emerald-50/50"
-                  : activeCase.valid_span === null
-                    ? "border-slate-200 bg-slate-50"
-                    : "border-rose-300 bg-rose-50"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Check 2 · Exact Highlight
-                </span>
-                {activeCase.valid_span === true ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                ) : activeCase.valid_span === null ? (
-                  <MinusCircle className="h-4 w-4 text-slate-400" />
-                ) : (
-                  <XCircle className="h-4 w-4 text-rose-600" />
-                )}
-              </div>
-              <div
-                className={`mt-1 text-xs font-bold ${
-                  activeCase.valid_span === true
+                  check1State === "pass"
                     ? "text-emerald-800"
-                    : activeCase.valid_span === null
+                    : check1State === "na"
                       ? "text-slate-700"
                       : "text-rose-800"
                 }`}
               >
-                {activeCase.valid_span === true
-                  ? "PASS · Highlights Exact Words"
-                  : activeCase.valid_span === null
-                    ? "N/A · Abstained (0 spans)"
-                    : "FAIL · Highlight Rejected"}
+                {!activeCase.identity_valid
+                  ? "Fail · Wrong document (SHA-256)"
+                  : activeCase.valid_span === true
+                    ? "Pass · Exact quote & SHA-256 match"
+                    : activeCase.valid_span === null
+                      ? "No quote (said 'Not found')"
+                      : "Fail · Highlight mismatch"}
               </div>
               <div className="mt-0.5 truncate font-mono text-[10px] text-slate-600">
-                {firstSpan && firstSpan.valid_slice
-                  ? `[${firstSpan.start}:${firstSpan.end}) · ${formatLineRange(firstSpan.line_range)}`
-                  : activeCase.abstained
-                    ? `status=${activeCase.receipt.status} · spans=[]`
-                    : `error=${firstSpan?.error ?? "identity_mismatch"}`}
+                {!activeCase.identity_valid
+                  ? `SHA mismatch: ${activeCase.receipt.claimed_sha256.slice(0, 8)}… ≠ ${activeCase.receipt.actual_sha256?.slice(0, 8)}…`
+                  : firstSpan && firstSpan.valid_slice
+                    ? `Positions [${firstSpan.start}:${firstSpan.end}) · ${formatLineRange(firstSpan.line_range)}`
+                    : `SHA-256 verified · 0 spans`}
               </div>
             </div>
 
-            {/* Axis 3: Evidence / Abstention Correctness */}
+            {/* Check 2: Answers the actual question */}
             <div
               className={`rounded-lg border p-2.5 ${
-                activeCase.case_passed
+                check2State === "pass"
                   ? "border-emerald-200 bg-emerald-50/50"
-                  : activeCase.outcome === "valid_slice_wrong_evidence"
-                    ? "border-rose-500 bg-rose-50 ring-2 ring-rose-500/40"
-                    : activeCase.outcome === "missed_answer"
-                      ? "border-amber-400 bg-amber-50 ring-1 ring-amber-300"
-                      : "border-rose-300 bg-rose-50"
+                  : check2State === "na"
+                    ? "border-slate-200 bg-slate-50"
+                    : activeCase.outcome === "valid_slice_wrong_evidence"
+                      ? "border-rose-500 bg-rose-50 ring-2 ring-rose-500/40"
+                      : "border-amber-400 bg-amber-50 ring-1 ring-amber-300"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Check 3 · Right Clause / Abstain
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
+                  2. Answers the actual question
                 </span>
-                {activeCase.case_passed ? (
+                {check2State === "pass" ? (
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : check2State === "na" ? (
+                  <MinusCircle className="h-4 w-4 text-slate-400" />
                 ) : activeCase.outcome === "valid_slice_wrong_evidence" ? (
                   <AlertTriangle className="h-4 w-4 text-rose-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-amber-600" />
+                )}
+              </div>
+              <div
+                className={`mt-1 text-xs font-bold ${
+                  check2State === "pass"
+                    ? "text-emerald-800"
+                    : check2State === "na"
+                      ? "text-slate-700"
+                      : activeCase.outcome === "missed_answer"
+                        ? "text-amber-900"
+                        : "text-rose-800"
+                }`}
+              >
+                {activeCase.outcome === "correct_citation" && "Pass · Quotes the right clause"}
+                {activeCase.outcome === "correct_abstention" && "Not in document (unstated)"}
+                {activeCase.outcome === "valid_slice_wrong_evidence" &&
+                  "Fail · Real quote, wrong clause!"}
+                {activeCase.outcome === "identity_mismatch" && "Blocked · Wrong document"}
+                {activeCase.outcome === "missed_answer" && "Fail · Missed (said 'Not found')"}
+              </div>
+              <div className="mt-0.5 truncate text-[10px] text-slate-600">
+                {activeCase.outcome === "valid_slice_wrong_evidence"
+                  ? `Quoted wrong tier; expected '${activeCase.expected_spans[0]?.text}'`
+                  : activeCase.outcome === "missed_answer"
+                    ? `Answer '${activeCase.expected_spans[0]?.text}' was on line 3`
+                    : activeCase.outcome === "correct_abstention"
+                      ? "Document never mentions a required GPU model"
+                      : activeCase.receipt.spans[0]?.actual_slice
+                        ? `Matched expected clause: '${activeCase.receipt.spans[0].actual_slice}'`
+                        : activeCase.label_notes}
+              </div>
+            </div>
+
+            {/* Check 3: Says 'Not found' when unstated */}
+            <div
+              className={`rounded-lg border p-2.5 ${
+                check3State === "pass"
+                  ? "border-teal-200 bg-teal-50/50"
+                  : check3State === "na"
+                    ? "border-slate-200 bg-slate-50"
+                    : "border-amber-400 bg-amber-50 ring-1 ring-amber-300"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
+                  3. Says &apos;Not found&apos; when unstated
+                </span>
+                {check3State === "pass" ? (
+                  <CheckCircle2 className="h-4 w-4 text-teal-600" />
+                ) : check3State === "na" ? (
+                  <MinusCircle className="h-4 w-4 text-slate-400" />
                 ) : (
                   <FileWarning className="h-4 w-4 text-amber-600" />
                 )}
               </div>
               <div
                 className={`mt-1 text-xs font-bold ${
-                  activeCase.case_passed
-                    ? "text-emerald-800"
-                    : activeCase.outcome === "missed_answer"
-                      ? "text-amber-900"
-                      : "text-rose-800"
+                  check3State === "pass"
+                    ? "text-teal-800"
+                    : check3State === "na"
+                      ? "text-slate-700"
+                      : "text-amber-900"
                 }`}
               >
-                {activeCase.outcome === "correct_citation" && "PASS · Right Evidence Clause"}
-                {activeCase.outcome === "correct_abstention" && "PASS · Correct Abstention"}
-                {activeCase.outcome === "valid_slice_wrong_evidence" &&
-                  "RED FAIL · Wrong Clause Quote!"}
-                {activeCase.outcome === "identity_mismatch" && "FAIL · Blocked by Digest"}
-                {activeCase.outcome === "missed_answer" && "RECALL FAIL · False Abstention"}
+                {activeCase.outcome === "correct_abstention" && "Pass · Correctly said 'Not found'"}
+                {activeCase.outcome === "missed_answer" && "Fail · Wrongly said 'Not found'"}
+                {activeCase.expected_outcome !== "abstain" &&
+                  activeCase.outcome !== "missed_answer" &&
+                  "Not needed · Stated in text"}
+                {activeCase.expected_outcome === "abstain" &&
+                  activeCase.outcome !== "correct_abstention" &&
+                  "Fail · Guessed instead of 'Not found'"}
               </div>
-              <div className="mt-0.5 truncate text-[10px] text-slate-700">
-                {activeCase.outcome === "valid_slice_wrong_evidence"
-                  ? `Expected '${activeCase.expected_spans[0]?.text}' (§4.2)`
+              <div className="mt-0.5 truncate text-[10px] text-slate-600">
+                {activeCase.outcome === "correct_abstention"
+                  ? "Refused to guess when no GPU requirement exists"
                   : activeCase.outcome === "missed_answer"
-                    ? `Missed '${activeCase.expected_spans[0]?.text}' (L3)`
-                    : bundle.mode === "live" &&
-                        activeCase.case_passed &&
-                        activeCase.label_notes.includes("Fixture replay")
-                      ? `Live osp-gen1 cited '${activeCase.receipt.spans[0]?.actual_slice}' with verified SHA-256.`
-                      : activeCase.label_notes}
+                    ? "Should have quoted line 3 instead of saying 'Not found'"
+                    : "Answer exists verbatim in this document"}
               </div>
             </div>
           </div>
@@ -437,7 +517,7 @@ export function FixtureWorkbench({
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-rose-700">
                   <span>Naive JS text.slice()</span>
                   <span className="rounded bg-rose-100 px-1 font-mono text-[9.5px] font-bold text-rose-800">
-                    off by +{firstSpan.utf16_drift_start} u16
+                    off by +{firstSpan.utf16_drift_start} chars
                   </span>
                 </div>
                 <div className="mt-1 truncate font-mono text-[11.5px] font-semibold text-rose-900">
@@ -475,14 +555,14 @@ export function FixtureWorkbench({
               }`}
             >
               <span className="font-semibold">
-                {activeCase.outcome === "identity_mismatch" && "Pre-Slice Identity Gate: "}
-                {activeCase.outcome === "missed_answer" && "False Abstention Recall Failure: "}
-                {activeCase.outcome === "correct_abstention" && "Verified Abstention: "}
+                {activeCase.outcome === "identity_mismatch" && "Wrong Document Blocked: "}
+                {activeCase.outcome === "missed_answer" && "Missed (said 'Not found'): "}
+                {activeCase.outcome === "correct_abstention" && "Correct 'Not found': "}
               </span>
               {activeCase.label_notes}
               {activeCase.outcome === "identity_mismatch" && (
                 <div className="mt-1 font-mono text-[10.5px]">
-                  Claimed: {activeCase.receipt.claimed_sha256} · Actual:{" "}
+                  Claimed SHA-256: {activeCase.receipt.claimed_sha256} · Actual:{" "}
                   {activeCase.receipt.actual_sha256}
                 </div>
               )}
@@ -502,6 +582,38 @@ export function FixtureWorkbench({
         selectedCaseId={activeCase.case_id}
         onSelectCase={onSelectCase}
       />
+
+      {/* Row 4: Clear Separation to Interactive Playground */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/45 px-5 py-3.5 shadow-2xs">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-900 text-white">
+            <FlaskConical className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-950">
+                Try It Yourself: Highlighting Playground
+              </h2>
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                Interactive sandbox · runs locally
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Paste your own text with emojis, accents, or Windows line breaks, drag the start/end
+              sliders, and watch JavaScript <code className="font-mono">.slice()</code> drift off
+              target in real time.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onSwitchToPlayground}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-800"
+        >
+          Open Highlighting Playground
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </section>
     </div>
   );
 }

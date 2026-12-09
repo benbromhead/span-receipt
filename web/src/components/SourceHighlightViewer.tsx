@@ -181,7 +181,7 @@ export function SourceHighlightViewer({ source, caseResult }: SourceHighlightVie
                   citedKind === "cited-wrong" ? "bg-rose-600" : "bg-emerald-600"
                 }`}
               />
-              {citedKind === "cited-wrong" ? "Cited (Wrong Clause)" : "Cited Span"}
+              {citedKind === "cited-wrong" ? "Real quote, wrong clause" : "Exact quote"}
             </span>
           )}
           {expectedRange &&

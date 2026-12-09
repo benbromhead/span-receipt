@@ -40,7 +40,7 @@ export function ChartsRow({
         labels,
         datasets: [
           {
-            label: "JS UTF-16 Drift (+units vs CP 0)",
+            label: "JS .slice() shift (+chars)",
             data: driftPoints.map((p) => p.utf16Drift),
             backgroundColor: driftPoints.map((p) =>
               p.caseId === selectedCaseId ? "#e11d48" : "#f43f5e",
@@ -50,7 +50,7 @@ export function ChartsRow({
             categoryPercentage: 0.62,
           },
           {
-            label: "UTF-8 Byte Drift (+bytes vs CP 0)",
+            label: "UTF-8 byte shift (+bytes)",
             data: driftPoints.map((p) => p.utf8Drift),
             backgroundColor: driftPoints.map((p) =>
               p.caseId === selectedCaseId ? "#4338ca" : "#6366f1",
@@ -171,57 +171,65 @@ export function ChartsRow({
     [driftPoints, driftMode, onSelectCase],
   );
 
-  // 3-Axis Breakdown Chart Data
+  // 3-Check Breakdown Chart Data
   const breakdownData = useMemo(() => {
-    const idValid = cases.filter((c) => c.identity_valid).length;
-    const idMismatch = cases.filter((c) => !c.identity_valid).length;
+    const textMatchPass = cases.filter((c) => c.identity_valid && c.valid_span === true).length;
+    const textMatchAbstained = cases.filter((c) => c.identity_valid && c.valid_span === null).length;
+    const textMatchFail = cases.filter((c) => !c.identity_valid || c.valid_span === false).length;
 
-    const sliceValid = cases.filter((c) => c.valid_span === true).length;
-    const sliceRejected = cases.filter((c) => c.valid_span === false).length;
-    const sliceAbstained = cases.filter((c) => c.valid_span === null).length;
-
-    const correctCitation = cases.filter((c) => c.outcome === "correct_citation").length;
-    const correctAbstain = cases.filter((c) => c.outcome === "correct_abstention").length;
-    const wrongEvidence = cases.filter((c) => c.outcome === "valid_slice_wrong_evidence").length;
+    const answersQuestionPass = cases.filter((c) => c.outcome === "correct_citation").length;
+    const answersQuestionNa = cases.filter(
+      (c) => c.expected_outcome === "abstain" && c.abstained,
+    ).length;
+    const wrongClause = cases.filter((c) => c.outcome === "valid_slice_wrong_evidence").length;
     const missedAnswer = cases.filter((c) => c.outcome === "missed_answer").length;
     const shaRejected = cases.filter((c) => c.outcome === "identity_mismatch").length;
 
+    const correctNotFound = cases.filter((c) => c.outcome === "correct_abstention").length;
+    const notFoundNotNeeded = cases.filter(
+      (c) => c.expected_outcome !== "abstain" && c.outcome !== "missed_answer",
+    ).length;
+
     return {
-      labels: ["1. Same Document", "2. Exact Highlight", "3. Right Clause"],
+      labels: [
+        "1. Exact text match",
+        "2. Answers question",
+        "3. Says 'Not found'",
+      ],
       datasets: [
         {
-          label: "Pass / Valid",
-          data: [idValid, sliceValid, correctCitation],
+          label: "Pass / Exact quote",
+          data: [textMatchPass, answersQuestionPass, 0],
           backgroundColor: "#10b981",
           borderRadius: 4,
         },
         {
-          label: "Correct Abstention",
-          data: [0, 0, correctAbstain],
+          label: "Correct 'Not found'",
+          data: [0, 0, correctNotFound],
           backgroundColor: "#0d9488",
           borderRadius: 4,
         },
         {
-          label: "Abstained (N/A Slice)",
-          data: [0, sliceAbstained, 0],
-          backgroundColor: "#94a3b8",
+          label: "Not applicable",
+          data: [textMatchAbstained, answersQuestionNa, notFoundNotNeeded],
+          backgroundColor: "#cbd5e1",
           borderRadius: 4,
         },
         {
-          label: "Wrong Clause (Valid Slice!)",
-          data: [0, 0, wrongEvidence],
+          label: "Real quote, wrong clause",
+          data: [0, wrongClause, 0],
           backgroundColor: "#e11d48",
           borderRadius: 4,
         },
         {
-          label: "False Abstention",
-          data: [0, 0, missedAnswer],
+          label: "Missed (said 'Not found')",
+          data: [0, missedAnswer, missedAnswer],
           backgroundColor: "#f59e0b",
           borderRadius: 4,
         },
         {
-          label: "SHA-256 Rejected",
-          data: [idMismatch, sliceRejected, shaRejected],
+          label: "Wrong document (SHA-256)",
+          data: [textMatchFail, shaRejected, 0],
           backgroundColor: "#64748b",
           borderRadius: 4,
         },
@@ -299,7 +307,8 @@ export function ChartsRow({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-              Where Naive Highlighting Drifts ({mode === "live" ? "Live osp-gen1" : "Fixture"})
+              Where Naive Highlighting Drifts (
+              {mode === "live" ? "Live osp-gen1 run" : "Offline sample data"})
             </h2>
             <p className="text-[11px] text-slate-500">
               Characters shifted when highlighting citations with JS text.slice() (UTF-16) or UTF-8 bytes
@@ -343,7 +352,7 @@ export function ChartsRow({
             3-Check Verification Breakdown (8 Cases)
           </h2>
           <p className="text-[11px] text-slate-500">
-            Same document, exact highlight, and right clause scored independently
+            Exact text match, answers the question, and says &apos;Not found&apos; when unstated
           </p>
         </div>
         <div className="h-[178px] w-full">
