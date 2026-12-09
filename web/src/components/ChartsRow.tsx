@@ -187,7 +187,7 @@ export function ChartsRow({
     const shaRejected = cases.filter((c) => c.outcome === "identity_mismatch").length;
 
     return {
-      labels: ["1. Source Identity", "2. Structural Slice", "3. Evidence / Abstain"],
+      labels: ["1. Same Document", "2. Exact Highlight", "3. Right Clause"],
       datasets: [
         {
           label: "Pass / Valid",
@@ -299,11 +299,11 @@ export function ChartsRow({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-              Offset Drift Across Cited {mode === "live" ? "Live osp-gen1" : "Fixture"} Cases
+              Where Naive Highlighting Drifts ({mode === "live" ? "Live osp-gen1" : "Fixture"})
             </h2>
             <p className="text-[11px] text-slate-500">
-              Python code-point index vs JS UTF-16 code units vs UTF-8 bytes
-              {hasRejectedPoint ? " (*case 06 target rejected pre-slice)" : ""}
+              Characters shifted when highlighting citations with JS text.slice() (UTF-16) or UTF-8 bytes
+              {hasRejectedPoint ? " (*case 06 rejected before highlighting)" : ""}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-medium">
@@ -340,10 +340,10 @@ export function ChartsRow({
       <section className="flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-5">
         <div className="mb-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-            3-Axis Verification Breakdown (8 Cases)
+            3-Check Verification Breakdown (8 Cases)
           </h2>
           <p className="text-[11px] text-slate-500">
-            Identity, Slice Validity, and Evidence/Abstention scored independently
+            Same document, exact highlight, and right clause scored independently
           </p>
         </div>
         <div className="h-[178px] w-full">

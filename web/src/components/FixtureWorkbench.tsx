@@ -99,9 +99,9 @@ function KpiStrip({ summary }: { summary: SummaryMetrics }) {
       accent: "border-l-emerald-500",
     },
     {
-      label: "Structural Slice Valid",
+      label: "Exact Highlight Valid",
       value: `${summary.valid_slice_count} / ${summary.cited_cases}`,
-      detail: `${summary.valid_slice_wrong_evidence_count} valid-slice wrong-clause trap${summary.valid_slice_wrong_evidence_count === 1 ? "" : "s"}`,
+      detail: `${summary.valid_slice_wrong_evidence_count} verbatim wrong-clause trap${summary.valid_slice_wrong_evidence_count === 1 ? "" : "s"}`,
       accent: "border-l-indigo-500",
     },
     {
@@ -111,15 +111,15 @@ function KpiStrip({ summary }: { summary: SummaryMetrics }) {
       accent: "border-l-amber-500",
     },
     {
-      label: "Unanswerable Abstention",
+      label: "Correct Abstentions",
       value: `${summary.unanswerable_correct_abstention_count} / ${summary.unanswerable_cases}`,
       detail: `${abstainPct} abstention accuracy`,
       accent: "border-l-teal-500",
     },
     {
-      label: "Naive JS UTF-16 Failures",
+      label: "Broken Naive JS Highlights",
       value: `${summary.naive_js_utf16_failure_count} / ${summary.valid_spans_checked}`,
-      detail: "100% drift on valid code-point spans",
+      detail: "100% shifted by JS text.slice()",
       accent: "border-l-rose-500",
     },
   ];
@@ -289,7 +289,7 @@ export function FixtureWorkbench({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Axis 1 · Source Identity
+                  Check 1 · Same Document
                 </span>
                 {activeCase.identity_valid ? (
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
@@ -325,7 +325,7 @@ export function FixtureWorkbench({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Axis 2 · Structural Slice
+                  Check 2 · Exact Highlight
                 </span>
                 {activeCase.valid_span === true ? (
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -345,10 +345,10 @@ export function FixtureWorkbench({
                 }`}
               >
                 {activeCase.valid_span === true
-                  ? "PASS · Verbatim CP Slice"
+                  ? "PASS · Highlights Exact Words"
                   : activeCase.valid_span === null
                     ? "N/A · Abstained (0 spans)"
-                    : "FAIL · Not Sliced (Rejected)"}
+                    : "FAIL · Highlight Rejected"}
               </div>
               <div className="mt-0.5 truncate font-mono text-[10px] text-slate-600">
                 {firstSpan && firstSpan.valid_slice
@@ -373,7 +373,7 @@ export function FixtureWorkbench({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  Axis 3 · Evidence / Abstain
+                  Check 3 · Right Clause / Abstain
                 </span>
                 {activeCase.case_passed ? (
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -419,7 +419,7 @@ export function FixtureWorkbench({
               {/* True Code-Point */}
               <div className="rounded-md border border-emerald-200 bg-white px-2.5 py-1.5">
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                  <span>Python / Array.from CP</span>
+                  <span>Verified Highlight</span>
                   <span className="font-mono">
                     [{firstSpan.start}:{firstSpan.end})
                   </span>
@@ -428,7 +428,7 @@ export function FixtureWorkbench({
                   {firstSpan.actual_slice}
                 </div>
                 <div className="mt-0.5 text-[10px] text-emerald-700">
-                  Exact verbatim match · {formatLineRange(firstSpan.line_range)}
+                  Exact words highlighted · {formatLineRange(firstSpan.line_range)}
                 </div>
               </div>
 
@@ -437,23 +437,23 @@ export function FixtureWorkbench({
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-rose-700">
                   <span>Naive JS text.slice()</span>
                   <span className="rounded bg-rose-100 px-1 font-mono text-[9.5px] font-bold text-rose-800">
-                    drift +{firstSpan.utf16_drift_start} u16
+                    off by +{firstSpan.utf16_drift_start} u16
                   </span>
                 </div>
                 <div className="mt-1 truncate font-mono text-[11.5px] font-semibold text-rose-900">
                   {firstSpan.naive_js_slice}
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-rose-600">
-                  MISMATCH · true UTF-16 [{firstSpan.utf16_start}:{firstSpan.utf16_end})
+                  WRONG WORDS · UTF-16 [{firstSpan.utf16_start}:{firstSpan.utf16_end})
                 </div>
               </div>
 
               {/* UTF-8 Bytes */}
               <div className="rounded-md border border-indigo-200 bg-white px-2.5 py-1.5">
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
-                  <span>UTF-8 Byte Offsets</span>
+                  <span>Naive UTF-8 Byte Slice</span>
                   <span className="rounded bg-indigo-100 px-1 font-mono text-[9.5px] font-bold text-indigo-800">
-                    drift +{firstSpan.utf8_drift_start} B
+                    off by +{firstSpan.utf8_drift_start} B
                   </span>
                 </div>
                 <div className="mt-1 truncate font-mono text-[11.5px] font-semibold text-indigo-950">

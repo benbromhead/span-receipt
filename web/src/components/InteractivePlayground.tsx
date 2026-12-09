@@ -270,7 +270,7 @@ export function InteractivePlayground({
         <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-              Source Document Input
+              Test Your Own Tricky Text
             </h2>
             <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10.5px] font-medium text-indigo-700">
               {activeLabel}
@@ -312,7 +312,7 @@ export function InteractivePlayground({
           <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">
-                Half-Open Code-Point Span [start, end)
+                Selected Citation Range [start, end)
               </span>
               <span className="font-mono text-[11px] font-bold text-indigo-700">
                 {formatLineRange(evalResult.lineRange)}
@@ -440,7 +440,7 @@ export function InteractivePlayground({
         <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-              Live Slice Comparison: Code-Point vs UTF-16 vs UTF-8
+              What Gets Highlighted: Verified vs Naive JS vs UTF-8
             </h2>
             {nfcDiffInfo.shifted && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-900">
@@ -455,7 +455,7 @@ export function InteractivePlayground({
             {/* Code-Point */}
             <div className="rounded-lg border border-emerald-300 bg-emerald-50/40 p-2.5">
               <div className="flex items-center justify-between text-[10.5px] font-bold uppercase text-emerald-800">
-                <span>1. Code-Point (True)</span>
+                <span>1. Exact Highlight</span>
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               </div>
               <div className="mt-1 font-mono text-[10.5px] text-slate-500">
@@ -574,7 +574,7 @@ export function InteractivePlayground({
           {/* Live Document Cumulative Drift Chart */}
           <div className="flex flex-col rounded-lg border border-slate-200 bg-white p-2.5">
             <div className="mb-1 text-[11px] font-semibold text-slate-700">
-              Cumulative Offset Drift Across Current Document
+              Highlight Drift Across Current Document
             </div>
             <div className="h-[155px] w-full">
               <Line data={driftCurveData} options={driftCurveOptions} />

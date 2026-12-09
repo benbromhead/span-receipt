@@ -1,14 +1,16 @@
 # span-receipt
 
-A zero-dependency Python verifier and static browser inspector for exact Unicode text-span citations. It checks three properties independently: source identity (SHA-256 digest), structural slice validity (half-open Unicode code-point offsets), and evidence correctness (rejecting valid verbatim quotes pulled from the wrong clause).
+**Will a cited quote actually highlight the right words in your app—and fail when a model quotes the wrong clause?**
 
-**Live Static Demo:** [https://benbromhead.github.io/span-receipt/](https://benbromhead.github.io/span-receipt/) — browse the archived live `osp-gen1` run (2026-12-09), switch to the offline synthetic fixture replay, or experiment in the interactive Unicode offset playground directly in your browser (no backend or API key required).
+`span-receipt` is a zero-dependency Python verifier and browser inspector for verifiable citation highlighting. When an app highlights AI citations inside real-world text containing emojis, accented letters, or Windows CRLF line endings, naive JavaScript slicing quietly highlights the wrong words—and even an exact highlight can still point at the wrong clause. `span-receipt` checks three things independently: the document hasn't changed (SHA-256), the citation highlights the exact intended words across tricky Unicode, and the highlighted clause actually answers the question.
+
+**Live Static Demo:** [https://benbromhead.github.io/span-receipt/](https://benbromhead.github.io/span-receipt/) — browse the archived live `osp-gen1` run (2026-12-09), switch to the offline synthetic fixture replay, or test your own tricky text in the interactive highlighting playground directly in your browser (no backend or API key required).
 
 ## How `osp-gen1` is used
 
-1. **Input:** Raw UTF-8 document text containing tricky Unicode edge cases — astral emojis, NFD combining marks (`Café`), curly quotes, Windows CRLF line endings, and literal `<script>` tags — is sent verbatim alongside one question per case, with zero silent text normalization.
-2. **`osp-gen1` extraction (`POST /v1/extract`):** Each question makes one call (8 calls total) and returns exact half-open Unicode code-point offsets `[start, end)` pointing into the submitted text, or `status: "insufficient"` with empty spans when the source does not contain the answer.
-3. **Verified receipt:** The local verifier checks three properties independently: (a) source SHA-256 identity, (b) structural code-point slice match (`text[start:end] == quote`) alongside naive JavaScript UTF-16 offset drift, and (c) clause-level evidence correctness so a valid verbatim quote from the wrong section is still rejected.
+1. **Input:** Real-world text with tricky characters—emojis, accented letters (`Café`), curly quotes, Windows CRLF line endings, and literal `<script>` tags—is sent verbatim alongside one question per case, with no silent text rewriting.
+2. **`osp-gen1` extraction (`POST /v1/extract`):** Each question makes one call (8 calls total) and returns exact character positions pointing into the submitted text so your app highlights the right words, or `status: "insufficient"` with zero spans when the document doesn't contain the answer.
+3. **3-check verified highlight:** The local verifier checks three things independently: (a) the source document matches its SHA-256 fingerprint, (b) the cited quote highlights the exact words in both Python and browser UIs (showing where naive JS UTF-16 `text.slice()` breaks), and (c) the quote comes from the right clause rather than a verbatim-but-irrelevant decoy.
 
 ## Measured `osp-gen1` performance (2026-12-09)
 
@@ -16,10 +18,10 @@ Measured run of `python -m demo unicode --mode live` against Lanius `osp-gen1` (
 
 | Metric | Measured Value (`2026-12-09`) |
 | --- | --- |
-| Endpoint & calls | `POST /v1/extract` · **8 calls** (1 per Unicode test case) |
-| Overall accuracy | **8/8** passed (100%) · **8/8** SHA-256 source identity verified |
-| Valid spans & abstention | **7/7** valid cited code-point slices (0 wrong-clause traps) · **1/1** correct abstention (`status=insufficient`, 0 spans) |
-| Naive JS UTF-16 drift caught | **8/8** valid live spans drifted under naive UTF-16 slicing (`+1` to `+3` code units) |
+| Endpoint & calls | `POST /v1/extract` · **8 calls** (1 per highlighting test case) |
+| Overall accuracy | **8/8** passed (100%) · **8/8** source document identity verified |
+| Verified highlights & abstention | **7/7** exact highlights (0 wrong-clause traps) · **1/1** correct abstention (`status=insufficient`, 0 spans) |
+| Naive JS highlight bugs caught | **8/8** live highlights shifted under naive JS UTF-16 `text.slice()` (`+1` to `+3` code units) |
 | Billed input tokens | **1,062 tokens** (`132.75` tokens per pass) |
 | Measured cost | **$0.000032 USD** (`$3.186e-05` exact) |
 | Provider compute latency (`latency_ms`) | **8.7 ms** avg (`7.7–9.9 ms` across 8 calls) |
@@ -92,11 +94,11 @@ python3 -m http.server 8000 --directory web/dist
 cd web && npm ci && npm run dev
 ```
 
-## Coordinate Policy
+## Why Citation Highlighting Breaks
 
-- **Half-open Unicode code points:** `[start, end)` indexes Python `str` code points directly (`0 <= start < end <= len(text)` and `text[start:end] == span.text`).
-- **No silent normalization:** NFD combining marks (`Cafe\u0301`) and Windows `\r\n` line endings are verified verbatim without silent NFC conversion or line-ending rewrites.
-- **Separated verdicts:** Source digest match, structural slice match, and clause-level evidence correctness are scored independently.
+- **Code points vs. JS UTF-16:** Citations use Unicode code-point positions (`[start, end)` matching Python `text[start:end]`), so emojis and accented text never shift highlights off by a few characters in browser UIs.
+- **No silent text rewriting:** Accented combining marks (`Cafe\u0301`) and Windows `\r\n` line endings are verified verbatim without silent NFC conversion or newline stripping.
+- **Exact highlight ≠ right answer:** Source identity, verbatim highlight matching, and right-clause relevance are checked separately so quoting the wrong section still fails clearly.
 
 ## License
 

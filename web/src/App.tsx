@@ -61,11 +61,11 @@ export function App() {
                   span-receipt
                 </h1>
                 <span className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600 xl:inline">
-                  v0.1 · Pure-TS Unicode Verifier
+                  Citation Highlight Verifier
                 </span>
               </div>
               <p className="text-[11px] text-slate-500">
-                Code-point citation verification · 3-axis verdict · UTF-16 &amp; UTF-8 offset drift
+                Will a cited quote highlight the right words in your app—and fail when a model quotes the wrong clause?
               </p>
             </div>
           </div>
