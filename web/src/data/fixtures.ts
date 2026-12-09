@@ -2,6 +2,7 @@ import sourcesRaw from "../../../fixtures/sources.json";
 import inputsRaw from "../../../fixtures/inputs.json";
 import labelsRaw from "../../../fixtures/labels.json";
 import syntheticReceiptsRaw from "../../../fixtures/synthetic_receipts.json";
+import liveReportRaw from "../../../examples/live_osp_gen1_report.json";
 import {
   CaseInput,
   CaseLabel,
@@ -17,12 +18,31 @@ import {
   verifyReceipt,
 } from "../lib/verifier";
 
+export type DataMode = "live" | "fixture";
+
+export interface LiveRunSummary {
+  run_date: string;
+  generated_at: string;
+  model: string;
+  total_calls: number;
+  total_input_tokens: number;
+  total_cost_usd: number;
+  tokens_per_success: number;
+  avg_end_to_end_ms: number;
+  total_end_to_end_ms: number;
+  avg_provider_latency_ms: number;
+  min_provider_latency_ms: number;
+  max_provider_latency_ms: number;
+}
+
 export interface FixtureReplayBundle {
+  mode: DataMode;
   fixtureId: string;
   sources: SourceDocument[];
   sourcesById: Record<string, SourceDocument>;
   cases: CaseResult[];
   summary: SummaryMetrics;
+  liveSummary: LiveRunSummary | null;
 }
 
 export interface OffsetDriftPoint {
@@ -56,11 +76,87 @@ export function runFixtureReplay(): FixtureReplayBundle {
   const summary = summarizeResults(cases);
 
   return {
+    mode: "fixture",
     fixtureId: inputsRaw.fixture_id,
     sources,
     sourcesById,
     cases,
     summary,
+    liveSummary: null,
+  };
+}
+
+export function runLiveReplay(): FixtureReplayBundle {
+  const sources: SourceDocument[] = sourcesRaw.sources;
+  const sourcesById: Record<string, SourceDocument> = Object.fromEntries(
+    sources.map((src) => [src.source_id, src]),
+  );
+
+  const inputs: CaseInput[] = inputsRaw.cases;
+  const labels = labelsRaw.labels as Record<string, CaseLabel>;
+  const liveCasesById = new Map(liveReportRaw.cases.map((c) => [c.case_id, c]));
+
+  const cases: CaseResult[] = inputs.map((caseInput) => {
+    const label = labels[caseInput.case_id];
+    const liveCase = liveCasesById.get(caseInput.case_id);
+    if (!liveCase) {
+      throw new Error(`Missing live case in archived report: ${caseInput.case_id}`);
+    }
+    const rawReceipt: RawReceipt = {
+      source_id: liveCase.receipt.source_id,
+      text_sha256: liveCase.receipt.claimed_sha256,
+      status: liveCase.receipt.status,
+      confidence: liveCase.receipt.confidence,
+      spans: liveCase.receipt.spans.map((sp) => ({
+        source_id: sp.source_id,
+        start: sp.start,
+        end: sp.end,
+        text: sp.claimed_text,
+        score: sp.score,
+      })),
+    };
+    const verification = verifyReceipt(rawReceipt, sourcesById, caseInput.source_id);
+    const scored = scoreCase(caseInput, label, verification);
+    return {
+      ...scored,
+      live_metrics: {
+        model: liveCase.model,
+        end_to_end_ms: liveCase.end_to_end_ms,
+        provider_latency_ms: liveCase.provider_latency_ms,
+        input_uncached_tokens: liveCase.input_uncached_tokens,
+        measured_cost: liveCase.measured_cost,
+        request_id: liveCase.request_id,
+      },
+    };
+  });
+
+  const summary = summarizeResults(cases);
+  const e2eValues = liveReportRaw.cases.map((c) => c.end_to_end_ms);
+  const provValues = liveReportRaw.cases.map((c) => c.provider_latency_ms);
+  const totalE2e = e2eValues.reduce((a, b) => a + b, 0);
+  const totalProv = provValues.reduce((a, b) => a + b, 0);
+
+  return {
+    mode: "live",
+    fixtureId: liveReportRaw.fixture_id,
+    sources,
+    sourcesById,
+    cases,
+    summary,
+    liveSummary: {
+      run_date: liveReportRaw.generated_at.slice(0, 10),
+      generated_at: liveReportRaw.generated_at,
+      model: liveReportRaw.model,
+      total_calls: liveReportRaw.cases.length,
+      total_input_tokens: liveReportRaw.summary.total_input_tokens,
+      total_cost_usd: liveReportRaw.summary.total_cost_usd,
+      tokens_per_success: liveReportRaw.summary.tokens_per_success,
+      avg_end_to_end_ms: Math.round((totalE2e / e2eValues.length) * 10) / 10,
+      total_end_to_end_ms: Math.round(totalE2e * 10) / 10,
+      avg_provider_latency_ms: Math.round((totalProv / provValues.length) * 10) / 10,
+      min_provider_latency_ms: Math.min(...provValues),
+      max_provider_latency_ms: Math.max(...provValues),
+    },
   };
 }
 
@@ -76,7 +172,7 @@ export function buildOffsetDriftPoints(bundle: FixtureReplayBundle): OffsetDrift
     if (firstSpan && firstSpan.valid_slice && firstSpan.utf16_start !== null && firstSpan.utf8_start !== null) {
       points.push({
         caseId: c.case_id,
-        shortLabel: shortCaseLabel(c.case_id),
+        shortLabel: shortCaseLabel(c.case_id, bundle.mode),
         cpStart: firstSpan.start,
         utf16Start: firstSpan.utf16_start,
         utf8Start: firstSpan.utf8_start,
@@ -91,7 +187,7 @@ export function buildOffsetDriftPoints(bundle: FixtureReplayBundle): OffsetDrift
       const u8 = codePointToUtf8ByteOffset(cps, exp.start);
       points.push({
         caseId: c.case_id,
-        shortLabel: `${shortCaseLabel(c.case_id)}*`,
+        shortLabel: `${shortCaseLabel(c.case_id, bundle.mode)}*`,
         cpStart: exp.start,
         utf16Start: u16,
         utf8Start: u8,
@@ -105,7 +201,20 @@ export function buildOffsetDriftPoints(bundle: FixtureReplayBundle): OffsetDrift
   return points;
 }
 
-export function shortCaseLabel(caseId: string): string {
+export function shortCaseLabel(caseId: string, mode: DataMode = "fixture"): string {
+  if (mode === "live") {
+    const liveMap: Record<string, string> = {
+      "case-01-astral-emoji": "01 Astral",
+      "case-02-combining-mark": "02 NFD",
+      "case-03-typographic-punct": "03 Punct",
+      "case-04-crlf-and-html": "04 CRLF/XSS",
+      "case-05-wrong-clause-verbatim": "05 Ent. Tier",
+      "case-06-digest-mismatch": "06 Appendix",
+      "case-07-correct-abstention": "07 Abstain",
+      "case-08-false-abstention": "08 Key Rotate",
+    };
+    return liveMap[caseId] ?? caseId;
+  }
   const map: Record<string, string> = {
     "case-01-astral-emoji": "01 Astral",
     "case-02-combining-mark": "02 NFD",

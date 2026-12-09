@@ -1,4 +1,5 @@
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
@@ -93,19 +94,19 @@ function KpiStrip({ summary }: { summary: SummaryMetrics }) {
     {
       label: "Overall Passed",
       value: `${summary.overall_passed_count} / ${summary.total_cases}`,
-      detail: `Identity valid ${summary.identity_valid_count}/${summary.total_cases} · 1 SHA reject`,
+      detail: `Identity valid ${summary.identity_valid_count}/${summary.total_cases} · ${summary.identity_mismatch_count} SHA reject${summary.identity_mismatch_count === 1 ? "" : "s"}`,
       accent: "border-l-emerald-500",
     },
     {
       label: "Structural Slice Valid",
       value: `${summary.valid_slice_count} / ${summary.cited_cases}`,
-      detail: `${summary.valid_slice_wrong_evidence_count} valid-slice wrong-clause trap`,
+      detail: `${summary.valid_slice_wrong_evidence_count} valid-slice wrong-clause trap${summary.valid_slice_wrong_evidence_count === 1 ? "" : "s"}`,
       accent: "border-l-indigo-500",
     },
     {
       label: "Answerable Recall",
       value: `${summary.answerable_correct_count} / ${summary.answerable_cases}`,
-      detail: `${recallPct} · ${summary.false_abstention_count} false abstention`,
+      detail: `${recallPct} · ${summary.false_abstention_count} false abstention${summary.false_abstention_count === 1 ? "" : "s"}`,
       accent: "border-l-amber-500",
     },
     {
@@ -156,18 +157,80 @@ export function FixtureWorkbench({
   const firstSpan = activeCase.receipt.spans[0] ?? null;
   const driftPoints = buildOffsetDriftPoints(bundle);
 
+  const liveSummary = bundle.liveSummary;
+
   return (
     <div className="flex flex-col gap-3">
+      {/* Optional Live Telemetry Strip */}
+      {bundle.mode === "live" && liveSummary && (
+        <section
+          aria-label="Measured live osp-gen1 telemetry"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-xs"
+        >
+          <div className="flex items-center gap-2 font-semibold text-emerald-950">
+            <Activity className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <span>Measured Lanius API Run ({liveSummary.run_date})</span>
+            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-emerald-900">
+              {bundle.summary.overall_passed_count}/{bundle.summary.total_cases} PASS
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-700">
+            <span>
+              <span className="text-slate-500">model:</span>{" "}
+              <strong className="text-slate-950">{liveSummary.model}</strong>
+            </span>
+            <span>
+              <span className="text-slate-500">calls:</span>{" "}
+              <strong className="text-slate-950">{liveSummary.total_calls}</strong>
+            </span>
+            <span>
+              <span className="text-slate-500">input_tokens:</span>{" "}
+              <strong className="text-slate-950">
+                {liveSummary.total_input_tokens.toLocaleString()}
+              </strong>{" "}
+              <span className="text-slate-500">
+                ({liveSummary.tokens_per_success.toFixed(1)}/pass)
+              </span>
+            </span>
+            <span>
+              <span className="text-slate-500">cost:</span>{" "}
+              <strong className="text-emerald-800">
+                ${liveSummary.total_cost_usd.toFixed(6)}
+              </strong>
+            </span>
+            <span>
+              <span className="text-slate-500">provider avg:</span>{" "}
+              <strong className="text-slate-950">
+                {liveSummary.avg_provider_latency_ms.toFixed(1)}ms
+              </strong>{" "}
+              <span className="text-slate-500">
+                ({liveSummary.min_provider_latency_ms}–{liveSummary.max_provider_latency_ms}ms)
+              </span>
+            </span>
+            <span>
+              <span className="text-slate-500">e2e avg:</span>{" "}
+              <strong className="text-slate-950">
+                {Math.round(liveSummary.avg_end_to_end_ms)}ms
+              </strong>{" "}
+              <span className="text-slate-500">
+                ({(liveSummary.total_end_to_end_ms / 1000).toFixed(2)}s total)
+              </span>
+            </span>
+          </div>
+        </section>
+      )}
+
       {/* Row 1: KPI Strip */}
       <KpiStrip summary={bundle.summary} />
 
       {/* Row 2: 8-Case List + 3-Axis Receipt Inspector */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left: 8 Fixture Cases List */}
+        {/* Left: 8 Cases List */}
         <aside className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:col-span-4">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-3 py-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Fixture Cases ({bundle.cases.length})
+              {bundle.mode === "live" ? "Live osp-gen1 Cases" : "Fixture Cases"} (
+              {bundle.cases.length})
             </h2>
             <span className="font-mono text-[10px] text-slate-500">
               {bundle.fixtureId}
@@ -240,6 +303,14 @@ export function FixtureWorkbench({
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
                   {activeCase.source_id}
                 </span>
+                {activeCase.live_metrics && (
+                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800 ring-1 ring-emerald-200">
+                    {activeCase.live_metrics.input_uncached_tokens} tok · $
+                    {activeCase.live_metrics.measured_cost.toFixed(6)} · prov{" "}
+                    {activeCase.live_metrics.provider_latency_ms}ms · e2e{" "}
+                    {Math.round(activeCase.live_metrics.end_to_end_ms)}ms
+                  </span>
+                )}
               </div>
               <p className="mt-1 text-xs font-medium text-slate-700">
                 <span className="font-semibold text-slate-500">Q:</span> {activeCase.question}
@@ -383,7 +454,11 @@ export function FixtureWorkbench({
                   ? `Expected '${activeCase.expected_spans[0]?.text}' (§4.2)`
                   : activeCase.outcome === "missed_answer"
                     ? `Missed '${activeCase.expected_spans[0]?.text}' (L3)`
-                    : activeCase.label_notes}
+                    : bundle.mode === "live" &&
+                        activeCase.case_passed &&
+                        activeCase.label_notes.includes("Fixture replay")
+                      ? `Live osp-gen1 cited '${activeCase.receipt.spans[0]?.actual_slice}' with verified SHA-256.`
+                      : activeCase.label_notes}
               </div>
             </div>
           </div>
@@ -471,6 +546,7 @@ export function FixtureWorkbench({
 
       {/* Row 3: Interactive Chart.js Visualizations */}
       <ChartsRow
+        mode={bundle.mode}
         driftPoints={driftPoints}
         cases={bundle.cases}
         selectedCaseId={activeCase.case_id}

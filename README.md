@@ -2,7 +2,22 @@
 
 A zero-dependency Python verifier and static browser inspector for exact Unicode text-span citations. It checks three properties independently: source identity (SHA-256 digest), structural slice validity (half-open Unicode code-point offsets), and evidence correctness (rejecting valid verbatim quotes pulled from the wrong clause).
 
-**Live Static Demo:** [https://benbromhead.github.io/span-receipt/](https://benbromhead.github.io/span-receipt/) — runs the offline synthetic fixture replay and interactive Unicode offset playground directly in your browser (no backend or API key required).
+**Live Static Demo:** [https://benbromhead.github.io/span-receipt/](https://benbromhead.github.io/span-receipt/) — browse the archived live `osp-gen1` run (2026-12-09), switch to the offline synthetic fixture replay, or experiment in the interactive Unicode offset playground directly in your browser (no backend or API key required).
+
+## Live `osp-gen1` Run (2026-12-09)
+
+Measured run of `python -m demo unicode --mode live` against the Lanius API (`POST /v1/extract`, 8 calls — one per Unicode test case; full output in [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt), JSON in [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json), and static inspector in [`examples/live_osp_gen1_inspector.html`](examples/live_osp_gen1_inspector.html)):
+
+| Metric | Live `osp-gen1` Result |
+| --- | --- |
+| Overall passed | **8/8** (100%) |
+| Source identity (SHA-256 verified) | **8/8** (0 mismatches) |
+| Structural code-point slice valid (cited) | **7/7** (0 wrong-clause traps) |
+| Answerable recall | **7/7** (0 false abstentions) |
+| Unanswerable abstention (`case-07`) | **1/1** (`status=insufficient`, 0 spans) |
+| Naive JS UTF-16 failures on live spans | **8/8** valid spans drifted in UTF-16 |
+| Billed input tokens / total cost | **1,062 tokens** (`132.75` tok/pass) · **$0.000032 USD** |
+| Latency (8 calls) | **8.7ms** avg provider (`7.7–9.9ms`) · **914ms** avg end-to-end (`7.31s` total) |
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 

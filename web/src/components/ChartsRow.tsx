@@ -11,11 +11,12 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import type { CaseResult } from "../lib/verifier";
-import type { OffsetDriftPoint } from "../data/fixtures";
+import type { DataMode, OffsetDriftPoint } from "../data/fixtures";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface ChartsRowProps {
+  mode: DataMode;
   driftPoints: OffsetDriftPoint[];
   cases: CaseResult[];
   selectedCaseId: string;
@@ -23,12 +24,14 @@ interface ChartsRowProps {
 }
 
 export function ChartsRow({
+  mode,
   driftPoints,
   cases,
   selectedCaseId,
   onSelectCase,
 }: ChartsRowProps) {
   const [driftMode, setDriftMode] = useState<"delta" | "absolute">("delta");
+  const hasRejectedPoint = driftPoints.some((p) => p.rejected);
 
   const driftChartData = useMemo(() => {
     const labels = driftPoints.map((p) => p.shortLabel);
@@ -270,7 +273,7 @@ export function ChartsRow({
           border: { display: false },
           title: {
             display: true,
-            text: "Fixture Cases (n = 8)",
+            text: `Cases (n = ${cases.length})`,
             color: "#64748b",
             font: { size: 10.5, weight: 600 },
           },
@@ -296,10 +299,11 @@ export function ChartsRow({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
-              Offset Drift Across Cited Fixture Cases
+              Offset Drift Across Cited {mode === "live" ? "Live osp-gen1" : "Fixture"} Cases
             </h2>
             <p className="text-[11px] text-slate-500">
-              Python code-point index vs JS UTF-16 code units vs UTF-8 bytes (*case 06 target rejected pre-slice)
+              Python code-point index vs JS UTF-16 code units vs UTF-8 bytes
+              {hasRejectedPoint ? " (*case 06 target rejected pre-slice)" : ""}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-medium">

@@ -18,5 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "../fixtures/*.json"]
+  "include": ["src", "../fixtures/*.json", "../examples/live_osp_gen1_report.json"]
 }

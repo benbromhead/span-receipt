@@ -28,7 +28,7 @@ interface RenderedLine {
 
 function buildRenderedLines(
   text: string,
-  citedRange: [number, number] | null,
+  citedRanges: Array<[number, number]>,
   citedKind: "cited-pass" | "cited-wrong",
   expectedRange: [number, number] | null,
 ): RenderedLine[] {
@@ -44,7 +44,7 @@ function buildRenderedLines(
 
     for (let i = lineStart; i < contentEnd; i++) {
       let kind: LineSegment["kind"] = "normal";
-      if (citedRange && i >= citedRange[0] && i < citedRange[1]) {
+      if (citedRanges.some((r) => i >= r[0] && i < r[1])) {
         kind = citedKind;
       } else if (expectedRange && i >= expectedRange[0] && i < expectedRange[1]) {
         kind = "expected";
@@ -100,9 +100,14 @@ export function SourceHighlightViewer({ source, caseResult }: SourceHighlightVie
   const [subTab, setSubTab] = useState<"source" | "ruler" | "json">("source");
   const [copied, setCopied] = useState(false);
 
-  const firstSpan = caseResult.receipt.spans[0] ?? null;
-  const citedRange: [number, number] | null =
-    firstSpan && firstSpan.valid_slice ? [firstSpan.start, firstSpan.end] : null;
+  const citedRanges = useMemo<Array<[number, number]>>(
+    () =>
+      caseResult.receipt.spans
+        .filter((sp) => sp.valid_slice)
+        .map((sp) => [sp.start, sp.end] as [number, number]),
+    [caseResult.receipt.spans],
+  );
+  const citedRange: [number, number] | null = citedRanges[0] ?? null;
   const citedKind: "cited-pass" | "cited-wrong" =
     caseResult.outcome === "valid_slice_wrong_evidence" ? "cited-wrong" : "cited-pass";
 
@@ -112,8 +117,8 @@ export function SourceHighlightViewer({ source, caseResult }: SourceHighlightVie
     : null;
 
   const lines = useMemo(
-    () => buildRenderedLines(source.text, citedRange, citedKind, expectedRange),
-    [source.text, citedRange, citedKind, expectedRange],
+    () => buildRenderedLines(source.text, citedRanges, citedKind, expectedRange),
+    [source.text, citedRanges, citedKind, expectedRange],
   );
 
   const rulerWindow = useMemo(() => {

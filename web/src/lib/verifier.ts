@@ -111,6 +111,15 @@ export type CaseOutcome =
   | "false_positive_citation"
   | "error";
 
+export interface CaseLiveMetrics {
+  model: string;
+  end_to_end_ms: number;
+  provider_latency_ms: number;
+  input_uncached_tokens: number;
+  measured_cost: number;
+  request_id: string;
+}
+
 export interface CaseResult {
   case_id: string;
   title: string;
@@ -129,6 +138,7 @@ export interface CaseResult {
   expected_spans: ExpectedSpan[];
   label_notes: string;
   receipt: ReceiptVerification;
+  live_metrics?: CaseLiveMetrics | null;
 }
 
 export interface SummaryMetrics {

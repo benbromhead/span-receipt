@@ -1,0 +1,47 @@
+==============================================================================================
+span-receipt :: unicode :: LIVE RUN (Lanius osp-gen1)
+==============================================================================================
+NOTE: Live API run against Lanius (osp-gen1) at 2026-12-09T10:04:41Z.
+
+CASE ID                        ID   SLICE EVID  ABST  JS_OK VERDICT                     
+----------------------------------------------------------------------------------------------
+case-01-astral-emoji           YES  YES   YES   NO    NO    PASS correct_citation       
+case-02-combining-mark         YES  YES   YES   NO    NO    PASS correct_citation       
+case-03-typographic-punct      YES  YES   YES   NO    NO    PASS correct_citation       
+case-04-crlf-and-html          YES  YES   YES   NO    NO    PASS correct_citation       
+case-05-wrong-clause-verbatim  YES  YES   YES   NO    NO    PASS correct_citation       
+case-06-digest-mismatch        YES  YES   YES   NO    NO    PASS correct_citation       
+case-07-correct-abstention     YES  n/a   n/a   YES   n/a   PASS correct_abstention     
+case-08-false-abstention       YES  YES   YES   NO    NO    PASS correct_citation       
+----------------------------------------------------------------------------------------------
+Key Comparisons (Code-Point vs Naive JS UTF-16 & Failure Modes):
+  - case-01-astral-emoji [87:96 L2:C43-L2:C51, UTF-16 drift +2]:
+      Python code-point : '45-minute'
+      Naive JS UTF-16   : 'a 45-minu' (MISMATCH)
+  - case-02-combining-mark [187:200 L3:C50-L3:C62, UTF-16 drift +3]:
+      Python code-point : 'résumé-safe'
+      Naive JS UTF-16   : 'es résumé-s' (MISMATCH)
+  - case-03-typographic-punct [378:394 L5:C53-L5:C68, UTF-16 drift +3]:
+      Python code-point : '30 calendar days'
+      Naive JS UTF-16   : 'n “30 calendar d' (MISMATCH)
+  - case-04-crlf-and-html [61:90 L2:C29-L2:C57, UTF-16 drift +1]:
+      Python code-point : '<script>alert("xss")</script>'
+      Naive JS UTF-16   : ' <script>alert("xss")</script' (MISMATCH)
+  - case-05-wrong-clause-verbatim [378:394 L5:C53-L5:C68, UTF-16 drift +3]:
+      Python code-point : '30 calendar days'
+      Naive JS UTF-16   : 'n “30 calendar d' (MISMATCH)
+  - case-06-digest-mismatch [431:441 L5:C106-L5:C115, UTF-16 drift +3]:
+      Python code-point : '𝔘-appendix'
+      Naive JS UTF-16   : 'ee 𝔘-appe' (MISMATCH)
+  - case-07-correct-abstention: Correct abstention (status=insufficient, 0 spans)
+  - case-08-false-abstention [147:160 L3:C29-L3:C41, UTF-16 drift +1]:
+      Python code-point : 'every 90 days'
+      Naive JS UTF-16   : ' every 90 day' (MISMATCH)
+
+Summary:
+  Overall passed           : 8/8 (identity valid: 8/8, identity rejected: 0)
+  Valid slices (cited)     : 7/7 (valid-but-wrong-evidence: 0)
+  Answerable recall        : 7/7 (false abstentions: 0)
+  Unanswerable abstention  : 1/1
+  Naive JS UTF-16 failures : 8/8 valid code-point spans
+  Measured billing         : input_tokens=1062, cost_usd=3.186e-05, tokens_per_success=132.75
