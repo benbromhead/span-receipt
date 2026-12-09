@@ -171,6 +171,7 @@ export function App() {
         {activeTab === "workbench" ? (
           <FixtureWorkbench
             bundle={bundle}
+            liveReference={liveBundle}
             selectedCaseId={selectedCaseId}
             onSelectCase={setSelectedCaseId}
             onOpenInPlayground={handleOpenInPlayground}

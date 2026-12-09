@@ -1,5 +1,4 @@
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
@@ -19,9 +18,11 @@ import {
 import { buildOffsetDriftPoints, type FixtureReplayBundle } from "../data/fixtures";
 import { SourceHighlightViewer } from "./SourceHighlightViewer";
 import { ChartsRow } from "./ChartsRow";
+import { OspGen1Explainer } from "./OspGen1Explainer";
 
 interface FixtureWorkbenchProps {
   bundle: FixtureReplayBundle;
+  liveReference: FixtureReplayBundle;
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
   onOpenInPlayground: (caseResult: CaseResult, source: SourceDocument) => void;
@@ -147,6 +148,7 @@ function KpiStrip({ summary }: { summary: SummaryMetrics }) {
 
 export function FixtureWorkbench({
   bundle,
+  liveReference,
   selectedCaseId,
   onSelectCase,
   onOpenInPlayground,
@@ -157,67 +159,15 @@ export function FixtureWorkbench({
   const firstSpan = activeCase.receipt.spans[0] ?? null;
   const driftPoints = buildOffsetDriftPoints(bundle);
 
-  const liveSummary = bundle.liveSummary;
-
   return (
     <div className="flex flex-col gap-3">
-      {/* Optional Live Telemetry Strip */}
-      {bundle.mode === "live" && liveSummary && (
-        <section
-          aria-label="Measured live osp-gen1 telemetry"
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2 text-xs"
-        >
-          <div className="flex items-center gap-2 font-semibold text-emerald-950">
-            <Activity className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-            <span>Measured Lanius API Run ({liveSummary.run_date})</span>
-            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-emerald-900">
-              {bundle.summary.overall_passed_count}/{bundle.summary.total_cases} PASS
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-700">
-            <span>
-              <span className="text-slate-500">model:</span>{" "}
-              <strong className="text-slate-950">{liveSummary.model}</strong>
-            </span>
-            <span>
-              <span className="text-slate-500">calls:</span>{" "}
-              <strong className="text-slate-950">{liveSummary.total_calls}</strong>
-            </span>
-            <span>
-              <span className="text-slate-500">input_tokens:</span>{" "}
-              <strong className="text-slate-950">
-                {liveSummary.total_input_tokens.toLocaleString()}
-              </strong>{" "}
-              <span className="text-slate-500">
-                ({liveSummary.tokens_per_success.toFixed(1)}/pass)
-              </span>
-            </span>
-            <span>
-              <span className="text-slate-500">cost:</span>{" "}
-              <strong className="text-emerald-800">
-                ${liveSummary.total_cost_usd.toFixed(6)}
-              </strong>
-            </span>
-            <span>
-              <span className="text-slate-500">provider avg:</span>{" "}
-              <strong className="text-slate-950">
-                {liveSummary.avg_provider_latency_ms.toFixed(1)}ms
-              </strong>{" "}
-              <span className="text-slate-500">
-                ({liveSummary.min_provider_latency_ms}–{liveSummary.max_provider_latency_ms}ms)
-              </span>
-            </span>
-            <span>
-              <span className="text-slate-500">e2e avg:</span>{" "}
-              <strong className="text-slate-950">
-                {Math.round(liveSummary.avg_end_to_end_ms)}ms
-              </strong>{" "}
-              <span className="text-slate-500">
-                ({(liveSummary.total_end_to_end_ms / 1000).toFixed(2)}s total)
-              </span>
-            </span>
-          </div>
-        </section>
+      {/* How osp-gen1 is used + Measured Performance Strip */}
+      {liveReference.liveSummary && (
+        <OspGen1Explainer
+          mode={bundle.mode}
+          liveSummary={liveReference.liveSummary}
+          liveMetrics={liveReference.summary}
+        />
       )}
 
       {/* Row 1: KPI Strip */}

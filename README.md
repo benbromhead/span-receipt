@@ -4,20 +4,26 @@ A zero-dependency Python verifier and static browser inspector for exact Unicode
 
 **Live Static Demo:** [https://benbromhead.github.io/span-receipt/](https://benbromhead.github.io/span-receipt/) — browse the archived live `osp-gen1` run (2026-12-09), switch to the offline synthetic fixture replay, or experiment in the interactive Unicode offset playground directly in your browser (no backend or API key required).
 
-## Live `osp-gen1` Run (2026-12-09)
+## How `osp-gen1` is used
 
-Measured run of `python -m demo unicode --mode live` against the Lanius API (`POST /v1/extract`, 8 calls — one per Unicode test case; full output in [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt), JSON in [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json), and static inspector in [`examples/live_osp_gen1_inspector.html`](examples/live_osp_gen1_inspector.html)):
+1. **Input:** Raw UTF-8 document text containing tricky Unicode edge cases — astral emojis, NFD combining marks (`Café`), curly quotes, Windows CRLF line endings, and literal `<script>` tags — is sent verbatim alongside one question per case, with zero silent text normalization.
+2. **`osp-gen1` extraction (`POST /v1/extract`):** Each question makes one call (8 calls total) and returns exact half-open Unicode code-point offsets `[start, end)` pointing into the submitted text, or `status: "insufficient"` with empty spans when the source does not contain the answer.
+3. **Verified receipt:** The local verifier checks three properties independently: (a) source SHA-256 identity, (b) structural code-point slice match (`text[start:end] == quote`) alongside naive JavaScript UTF-16 offset drift, and (c) clause-level evidence correctness so a valid verbatim quote from the wrong section is still rejected.
 
-| Metric | Live `osp-gen1` Result |
+## Measured `osp-gen1` performance (2026-12-09)
+
+Measured run of `python -m demo unicode --mode live` against Lanius `osp-gen1` (full output in [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt), raw JSON in [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json), and static inspector in [`examples/live_osp_gen1_inspector.html`](examples/live_osp_gen1_inspector.html)):
+
+| Metric | Measured Value (`2026-12-09`) |
 | --- | --- |
-| Overall passed | **8/8** (100%) |
-| Source identity (SHA-256 verified) | **8/8** (0 mismatches) |
-| Structural code-point slice valid (cited) | **7/7** (0 wrong-clause traps) |
-| Answerable recall | **7/7** (0 false abstentions) |
-| Unanswerable abstention (`case-07`) | **1/1** (`status=insufficient`, 0 spans) |
-| Naive JS UTF-16 failures on live spans | **8/8** valid spans drifted in UTF-16 |
-| Billed input tokens / total cost | **1,062 tokens** (`132.75` tok/pass) · **$0.000032 USD** |
-| Latency (8 calls) | **8.7ms** avg provider (`7.7–9.9ms`) · **914ms** avg end-to-end (`7.31s` total) |
+| Endpoint & calls | `POST /v1/extract` · **8 calls** (1 per Unicode test case) |
+| Overall accuracy | **8/8** passed (100%) · **8/8** SHA-256 source identity verified |
+| Valid spans & abstention | **7/7** valid cited code-point slices (0 wrong-clause traps) · **1/1** correct abstention (`status=insufficient`, 0 spans) |
+| Naive JS UTF-16 drift caught | **8/8** valid live spans drifted under naive UTF-16 slicing (`+1` to `+3` code units) |
+| Billed input tokens | **1,062 tokens** (`132.75` tokens per pass) |
+| Measured cost | **$0.000032 USD** (`$3.186e-05` exact) |
+| Provider compute latency (`latency_ms`) | **8.7 ms** avg (`7.7–9.9 ms` across 8 calls) |
+| End-to-end client latency | **913.7 ms** avg (`892.3–937.6 ms`, **7.31 s** total across 8 calls) |
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 
