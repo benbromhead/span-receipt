@@ -1,0 +1,351 @@
+import { useMemo, useState } from "react";
+import {
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LinearScale,
+  Title,
+  Tooltip,
+  type ChartOptions,
+} from "chart.js";
+import { Bar } from "react-chartjs-2";
+import type { CaseResult } from "../lib/verifier";
+import type { OffsetDriftPoint } from "../data/fixtures";
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+interface ChartsRowProps {
+  driftPoints: OffsetDriftPoint[];
+  cases: CaseResult[];
+  selectedCaseId: string;
+  onSelectCase: (caseId: string) => void;
+}
+
+export function ChartsRow({
+  driftPoints,
+  cases,
+  selectedCaseId,
+  onSelectCase,
+}: ChartsRowProps) {
+  const [driftMode, setDriftMode] = useState<"delta" | "absolute">("delta");
+
+  const driftChartData = useMemo(() => {
+    const labels = driftPoints.map((p) => p.shortLabel);
+    if (driftMode === "delta") {
+      return {
+        labels,
+        datasets: [
+          {
+            label: "JS UTF-16 Drift (+units vs CP 0)",
+            data: driftPoints.map((p) => p.utf16Drift),
+            backgroundColor: driftPoints.map((p) =>
+              p.caseId === selectedCaseId ? "#e11d48" : "#f43f5e",
+            ),
+            borderRadius: 4,
+            barPercentage: 0.78,
+            categoryPercentage: 0.62,
+          },
+          {
+            label: "UTF-8 Byte Drift (+bytes vs CP 0)",
+            data: driftPoints.map((p) => p.utf8Drift),
+            backgroundColor: driftPoints.map((p) =>
+              p.caseId === selectedCaseId ? "#4338ca" : "#6366f1",
+            ),
+            borderRadius: 4,
+            barPercentage: 0.78,
+            categoryPercentage: 0.62,
+          },
+        ],
+      };
+    }
+
+    return {
+      labels,
+      datasets: [
+        {
+          label: "Code-Point Start",
+          data: driftPoints.map((p) => p.cpStart),
+          backgroundColor: "#10b981",
+          borderRadius: 4,
+          barPercentage: 0.8,
+          categoryPercentage: 0.74,
+        },
+        {
+          label: "UTF-16 Start",
+          data: driftPoints.map((p) => p.utf16Start),
+          backgroundColor: "#f43f5e",
+          borderRadius: 4,
+          barPercentage: 0.8,
+          categoryPercentage: 0.74,
+        },
+        {
+          label: "UTF-8 Byte Start",
+          data: driftPoints.map((p) => p.utf8Start),
+          backgroundColor: "#6366f1",
+          borderRadius: 4,
+          barPercentage: 0.8,
+          categoryPercentage: 0.74,
+        },
+      ],
+    };
+  }, [driftPoints, driftMode, selectedCaseId]);
+
+  const driftChartOptions: ChartOptions<"bar"> = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 0 },
+      onClick: (_event, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          const pt = driftPoints[idx];
+          if (pt) onSelectCase(pt.caseId);
+        }
+      },
+      plugins: {
+        legend: {
+          position: "top",
+          align: "start",
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: true,
+            pointStyle: "rectRounded",
+            color: "#334155",
+            font: { size: 11, weight: 500 },
+            padding: 10,
+          },
+        },
+        tooltip: {
+          backgroundColor: "#0f172a",
+          titleColor: "#f8fafc",
+          bodyColor: "#e2e8f0",
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: {
+            afterBody: (items) => {
+              const idx = items[0]?.dataIndex;
+              if (idx === undefined) return "";
+              const pt = driftPoints[idx];
+              if (!pt) return "";
+              return [
+                `Code-Point: ${pt.cpStart}`,
+                `UTF-16: ${pt.utf16Start} (+${pt.utf16Drift})`,
+                `UTF-8 Bytes: ${pt.utf8Start} (+${pt.utf8Drift})`,
+                pt.rejected ? "* Rejected pre-slice (SHA-256 mismatch)" : "Click bar to inspect case",
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: "#475569",
+            font: { size: 10.5, weight: 500 },
+          },
+          border: { color: "#e2e8f0" },
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: "#f1f5f9" },
+          ticks: {
+            color: "#64748b",
+            font: { size: 10.5 },
+          },
+          border: { display: false },
+          title: {
+            display: true,
+            text: driftMode === "delta" ? "Offset Drift (+)" : "Start Index",
+            color: "#64748b",
+            font: { size: 10.5, weight: 600 },
+          },
+        },
+      },
+    }),
+    [driftPoints, driftMode, onSelectCase],
+  );
+
+  // 3-Axis Breakdown Chart Data
+  const breakdownData = useMemo(() => {
+    const idValid = cases.filter((c) => c.identity_valid).length;
+    const idMismatch = cases.filter((c) => !c.identity_valid).length;
+
+    const sliceValid = cases.filter((c) => c.valid_span === true).length;
+    const sliceRejected = cases.filter((c) => c.valid_span === false).length;
+    const sliceAbstained = cases.filter((c) => c.valid_span === null).length;
+
+    const correctCitation = cases.filter((c) => c.outcome === "correct_citation").length;
+    const correctAbstain = cases.filter((c) => c.outcome === "correct_abstention").length;
+    const wrongEvidence = cases.filter((c) => c.outcome === "valid_slice_wrong_evidence").length;
+    const missedAnswer = cases.filter((c) => c.outcome === "missed_answer").length;
+    const shaRejected = cases.filter((c) => c.outcome === "identity_mismatch").length;
+
+    return {
+      labels: ["1. Source Identity", "2. Structural Slice", "3. Evidence / Abstain"],
+      datasets: [
+        {
+          label: "Pass / Valid",
+          data: [idValid, sliceValid, correctCitation],
+          backgroundColor: "#10b981",
+          borderRadius: 4,
+        },
+        {
+          label: "Correct Abstention",
+          data: [0, 0, correctAbstain],
+          backgroundColor: "#0d9488",
+          borderRadius: 4,
+        },
+        {
+          label: "Abstained (N/A Slice)",
+          data: [0, sliceAbstained, 0],
+          backgroundColor: "#94a3b8",
+          borderRadius: 4,
+        },
+        {
+          label: "Wrong Clause (Valid Slice!)",
+          data: [0, 0, wrongEvidence],
+          backgroundColor: "#e11d48",
+          borderRadius: 4,
+        },
+        {
+          label: "False Abstention",
+          data: [0, 0, missedAnswer],
+          backgroundColor: "#f59e0b",
+          borderRadius: 4,
+        },
+        {
+          label: "SHA-256 Rejected",
+          data: [idMismatch, sliceRejected, shaRejected],
+          backgroundColor: "#64748b",
+          borderRadius: 4,
+        },
+      ],
+    };
+  }, [cases]);
+
+  const breakdownOptions: ChartOptions<"bar"> = useMemo(
+    () => ({
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 0 },
+      plugins: {
+        legend: {
+          position: "top",
+          align: "start",
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: true,
+            pointStyle: "rectRounded",
+            color: "#334155",
+            font: { size: 10.5, weight: 500 },
+            padding: 8,
+          },
+        },
+        tooltip: {
+          backgroundColor: "#0f172a",
+          titleColor: "#f8fafc",
+          bodyColor: "#e2e8f0",
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x} / ${cases.length} cases`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          stacked: true,
+          max: cases.length,
+          grid: { color: "#f1f5f9" },
+          ticks: {
+            stepSize: 1,
+            color: "#64748b",
+            font: { size: 10.5 },
+          },
+          border: { display: false },
+          title: {
+            display: true,
+            text: "Fixture Cases (n = 8)",
+            color: "#64748b",
+            font: { size: 10.5, weight: 600 },
+          },
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: {
+            color: "#1e293b",
+            font: { size: 11, weight: 600 },
+          },
+          border: { color: "#e2e8f0" },
+        },
+      },
+    }),
+    [cases.length],
+  );
+
+  return (
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      {/* Chart 1: Offset Drift */}
+      <section className="flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-7">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
+              Offset Drift Across Cited Fixture Cases
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Python code-point index vs JS UTF-16 code units vs UTF-8 bytes (*case 06 target rejected pre-slice)
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-medium">
+            <button
+              type="button"
+              onClick={() => setDriftMode("delta")}
+              className={`rounded-md px-2.5 py-1 transition ${
+                driftMode === "delta"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Drift Delta (+)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDriftMode("absolute")}
+              className={`rounded-md px-2.5 py-1 transition ${
+                driftMode === "absolute"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Absolute Offset
+            </button>
+          </div>
+        </div>
+        <div className="h-[178px] w-full">
+          <Bar data={driftChartData} options={driftChartOptions} />
+        </div>
+      </section>
+
+      {/* Chart 2: 3-Axis Outcome Breakdown */}
+      <section className="flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs lg:col-span-5">
+        <div className="mb-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-800">
+            3-Axis Verification Breakdown (8 Cases)
+          </h2>
+          <p className="text-[11px] text-slate-500">
+            Identity, Slice Validity, and Evidence/Abstention scored independently
+          </p>
+        </div>
+        <div className="h-[178px] w-full">
+          <Bar data={breakdownData} options={breakdownOptions} />
+        </div>
+      </section>
+    </div>
+  );
+}

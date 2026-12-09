@@ -1,0 +1,164 @@
+import sourcesRaw from "../../../fixtures/sources.json";
+import inputsRaw from "../../../fixtures/inputs.json";
+import labelsRaw from "../../../fixtures/labels.json";
+import syntheticReceiptsRaw from "../../../fixtures/synthetic_receipts.json";
+import {
+  CaseInput,
+  CaseLabel,
+  CaseResult,
+  RawReceipt,
+  SourceDocument,
+  SummaryMetrics,
+  codePointToUtf16Offset,
+  codePointToUtf8ByteOffset,
+  scoreCase,
+  splitCodePoints,
+  summarizeResults,
+  verifyReceipt,
+} from "../lib/verifier";
+
+export interface FixtureReplayBundle {
+  fixtureId: string;
+  sources: SourceDocument[];
+  sourcesById: Record<string, SourceDocument>;
+  cases: CaseResult[];
+  summary: SummaryMetrics;
+}
+
+export interface OffsetDriftPoint {
+  caseId: string;
+  shortLabel: string;
+  cpStart: number;
+  utf16Start: number;
+  utf8Start: number;
+  utf16Drift: number;
+  utf8Drift: number;
+  rejected: boolean;
+}
+
+export function runFixtureReplay(): FixtureReplayBundle {
+  const sources: SourceDocument[] = sourcesRaw.sources;
+  const sourcesById: Record<string, SourceDocument> = Object.fromEntries(
+    sources.map((src) => [src.source_id, src]),
+  );
+
+  const inputs: CaseInput[] = inputsRaw.cases;
+  const labels = labelsRaw.labels as Record<string, CaseLabel>;
+  const receipts = syntheticReceiptsRaw.receipts as Record<string, RawReceipt>;
+
+  const cases: CaseResult[] = inputs.map((caseInput) => {
+    const label = labels[caseInput.case_id];
+    const receipt = receipts[caseInput.case_id];
+    const verification = verifyReceipt(receipt, sourcesById, caseInput.source_id);
+    return scoreCase(caseInput, label, verification);
+  });
+
+  const summary = summarizeResults(cases);
+
+  return {
+    fixtureId: inputsRaw.fixture_id,
+    sources,
+    sourcesById,
+    cases,
+    summary,
+  };
+}
+
+export function buildOffsetDriftPoints(bundle: FixtureReplayBundle): OffsetDriftPoint[] {
+  const points: OffsetDriftPoint[] = [];
+
+  for (const c of bundle.cases) {
+    const source = bundle.sourcesById[c.source_id];
+    if (!source) continue;
+    const cps = splitCodePoints(source.text);
+
+    const firstSpan = c.receipt.spans[0];
+    if (firstSpan && firstSpan.valid_slice && firstSpan.utf16_start !== null && firstSpan.utf8_start !== null) {
+      points.push({
+        caseId: c.case_id,
+        shortLabel: shortCaseLabel(c.case_id),
+        cpStart: firstSpan.start,
+        utf16Start: firstSpan.utf16_start,
+        utf8Start: firstSpan.utf8_start,
+        utf16Drift: firstSpan.utf16_start - firstSpan.start,
+        utf8Drift: firstSpan.utf8_start - firstSpan.start,
+        rejected: false,
+      });
+    } else if (c.expected_spans.length > 0 && c.outcome === "identity_mismatch") {
+      // Include case-06 target span to show astral Fraktur 𝔘 offset coordinates (marked rejected)
+      const exp = c.expected_spans[0];
+      const u16 = codePointToUtf16Offset(cps, exp.start);
+      const u8 = codePointToUtf8ByteOffset(cps, exp.start);
+      points.push({
+        caseId: c.case_id,
+        shortLabel: `${shortCaseLabel(c.case_id)}*`,
+        cpStart: exp.start,
+        utf16Start: u16,
+        utf8Start: u8,
+        utf16Drift: u16 - exp.start,
+        utf8Drift: u8 - exp.start,
+        rejected: true,
+      });
+    }
+  }
+
+  return points;
+}
+
+export function shortCaseLabel(caseId: string): string {
+  const map: Record<string, string> = {
+    "case-01-astral-emoji": "01 Astral",
+    "case-02-combining-mark": "02 NFD",
+    "case-03-typographic-punct": "03 Punct",
+    "case-04-crlf-and-html": "04 CRLF/XSS",
+    "case-05-wrong-clause-verbatim": "05 Wrong Clause",
+    "case-06-digest-mismatch": "06 SHA Reject",
+    "case-07-correct-abstention": "07 Abstain OK",
+    "case-08-false-abstention": "08 False Abst.",
+  };
+  return map[caseId] ?? caseId;
+}
+
+export interface PlaygroundPreset {
+  id: string;
+  name: string;
+  description: string;
+  text: string;
+  start: number;
+  end: number;
+}
+
+export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
+  {
+    id: "preset-astral-surrogate",
+    name: "Astral Emoji + Surrogate Split",
+    description: "Starts on an astral glyph boundary so naive JS slices drift and can split UTF-16 surrogates.",
+    text: "🚀 Release Memo v2.4 — Canary & Refund Policy\n🧪 Canary rollout: every region enforces a 45-minute canary hold before full traffic cutover.\n🛡️ Verify 𝔘-appendix offsets!",
+    start: 87,
+    end: 108,
+  },
+  {
+    id: "preset-nfd-combining",
+    name: "NFD Combining Marks (No NFC)",
+    description: "Decomposed Cafe\u0301 and re\u0301sume\u0301 — normalizing to NFC would silently shift every offset after index 7.",
+    text: "📝 Cafe\u0301 telemetry uses re\u0301sume\u0301-safe checkpoints across shards (€4,500 cap).",
+    start: 24,
+    end: 49,
+  },
+  {
+    id: "preset-crlf-xss",
+    name: "CRLF (\\r\\n) + Literal <script>",
+    description: "Windows CRLF preserved verbatim (2 code points, 1 line break) + raw HTML rendered strictly as text.",
+    text: "🛡️ Security Ops Advisory (CRLF)\r\nLine 2: Literal log sample: <script>alert(\"xss\")</script> must render as plain text.\r\nLine 3: Keys rotate every 90 days.\r\n",
+    start: 61,
+    end: 90,
+  },
+  {
+    id: "preset-surrogate-cut",
+    name: "Surrogate-Pair Mid-Cut Demo",
+    description: "Naive JS text.slice(2, 10) slices straight through the UTF-16 surrogate pair of 🧪, yielding U+FFFD.",
+    text: "🚀🧪🔥 Code-point indexing never cuts a surrogate pair in half.",
+    start: 2,
+    end: 14,
+  },
+];

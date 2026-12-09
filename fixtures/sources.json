@@ -1,0 +1,24 @@
+{
+  "fixture_id": "span-receipt-unicode-v1",
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "source_id": "doc-unicode-release",
+      "name": "release-memo-v2.4.txt",
+      "version": "1.0.0",
+      "line_ending_mode": "LF",
+      "unicode_normalization": "none",
+      "text": "🚀 Release Memo v2.4 — Canary & Refund Policy\n🧪 Canary rollout: every region enforces a 45-minute canary hold before full traffic cutover.\n📝 Café (NFD e + combining acute) telemetry uses résumé-safe checkpoints across shards.\n§4.1 Standard Tier — Refunds are approved within “14 calendar days” of invoice date (€4,500 cap)…\n§4.2 Enterprise Tier — Refunds are approved within “30 calendar days” of invoice date (€25,000 cap); see 𝔘-appendix for custom SLAs.\n",
+      "text_sha256": "ba4893cd99977fff3512589d67f4643373db826b441c417eca73458a60d24c3e"
+    },
+    {
+      "source_id": "doc-crlf-memo",
+      "name": "security-ops-advisory-crlf.txt",
+      "version": "1.0.0",
+      "line_ending_mode": "CRLF",
+      "unicode_normalization": "none",
+      "text": "🛡️ Security Ops Advisory (CRLF)\r\nLine 2: Literal log sample: <script>alert(\"xss\")</script> must render as plain text.\r\nLine 3: Signing keys rotate every 90 days via offline HSM ceremony.\r\nLine 4: Fallback webhook timeout is 12 seconds after TLS handshake.\r\n",
+      "text_sha256": "e827527449f663ddc2d90b3409894a7b7dead7fbbee77e698dfc250873b73d22"
+    }
+  ]
+}

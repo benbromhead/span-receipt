@@ -1,0 +1,110 @@
+{
+  "fixture_id": "span-receipt-unicode-v1",
+  "schema_version": "1.0",
+  "note": "Hand-labelled expected outcomes kept separate from model inputs.",
+  "labels": {
+    "case-01-astral-emoji": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 87,
+          "end": 108,
+          "text": "45-minute canary hold",
+          "acceptable_clause_start": 45,
+          "acceptable_clause_end": 137
+        }
+      ],
+      "notes": "Preceded by two astral emojis (U+1F680, U+1F9EA); Python code-point slice matches while naive JS UTF-16 slice shifts by 2 units."
+    },
+    "case-02-combining-mark": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 187,
+          "end": 212,
+          "text": "résumé-safe checkpoints",
+          "acceptable_clause_start": 138,
+          "acceptable_clause_end": 227
+        }
+      ],
+      "notes": "Contains decomposed NFD combining marks (e + U+0301) and three preceding astral emojis."
+    },
+    "case-03-typographic-punct": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 377,
+          "end": 425,
+          "text": "“30 calendar days” of invoice date (€25,000 cap)",
+          "acceptable_clause_start": 326,
+          "acceptable_clause_end": 458
+        }
+      ],
+      "notes": "Contains curly quotes and euro sign; preceded by three astral emojis."
+    },
+    "case-04-crlf-and-html": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-crlf-memo",
+          "start": 61,
+          "end": 90,
+          "text": "<script>alert(\"xss\")</script>",
+          "acceptable_clause_start": 33,
+          "acceptable_clause_end": 117
+        }
+      ],
+      "notes": "Uses CRLF (\\r\\n) verbatim and literal HTML script tag preceded by astral shield emoji on line 1."
+    },
+    "case-05-wrong-clause-verbatim": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 378,
+          "end": 394,
+          "text": "30 calendar days",
+          "acceptable_clause_start": 326,
+          "acceptable_clause_end": 425
+        }
+      ],
+      "notes": "Question asks for Enterprise Tier (§4.2). Fixture replay deliberately cites verbatim '14 calendar days' from Standard Tier (§4.1) to prove a valid slice can still be wrong evidence."
+    },
+    "case-06-digest-mismatch": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 431,
+          "end": 441,
+          "text": "𝔘-appendix",
+          "acceptable_clause_start": 427,
+          "acceptable_clause_end": 458
+        }
+      ],
+      "notes": "Fixture replay supplies a stale/wrong text_sha256 digest to verify source-identity rejection."
+    },
+    "case-07-correct-abstention": {
+      "expected_outcome": "abstain",
+      "expected_spans": [],
+      "notes": "GPU hardware is absent from doc-crlf-memo; abstention with empty spans is the only correct result."
+    },
+    "case-08-false-abstention": {
+      "expected_outcome": "answer",
+      "expected_spans": [
+        {
+          "source_id": "doc-crlf-memo",
+          "start": 147,
+          "end": 160,
+          "text": "every 90 days",
+          "acceptable_clause_start": 119,
+          "acceptable_clause_end": 186
+        }
+      ],
+      "notes": "Answer is explicitly present on line 3; fixture replay deliberately abstains to verify recall/coverage failure reporting."
+    }
+  }
+}

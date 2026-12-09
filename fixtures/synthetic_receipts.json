@@ -1,0 +1,112 @@
+{
+  "fixture_id": "span-receipt-unicode-v1",
+  "schema_version": "1.0",
+  "synthetic": true,
+  "label": "SYNTHETIC FIXTURE REPLAY (not live model output)",
+  "receipts": {
+    "case-01-astral-emoji": {
+      "source_id": "doc-unicode-release",
+      "text_sha256": "ba4893cd99977fff3512589d67f4643373db826b441c417eca73458a60d24c3e",
+      "status": "answered",
+      "confidence": 0.98,
+      "spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 87,
+          "end": 108,
+          "text": "45-minute canary hold",
+          "score": 0.98
+        }
+      ]
+    },
+    "case-02-combining-mark": {
+      "source_id": "doc-unicode-release",
+      "text_sha256": "ba4893cd99977fff3512589d67f4643373db826b441c417eca73458a60d24c3e",
+      "status": "answered",
+      "confidence": 0.97,
+      "spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 187,
+          "end": 212,
+          "text": "résumé-safe checkpoints",
+          "score": 0.97
+        }
+      ]
+    },
+    "case-03-typographic-punct": {
+      "source_id": "doc-unicode-release",
+      "text_sha256": "ba4893cd99977fff3512589d67f4643373db826b441c417eca73458a60d24c3e",
+      "status": "answered",
+      "confidence": 0.96,
+      "spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 377,
+          "end": 425,
+          "text": "“30 calendar days” of invoice date (€25,000 cap)",
+          "score": 0.96
+        }
+      ]
+    },
+    "case-04-crlf-and-html": {
+      "source_id": "doc-crlf-memo",
+      "text_sha256": "e827527449f663ddc2d90b3409894a7b7dead7fbbee77e698dfc250873b73d22",
+      "status": "answered",
+      "confidence": 0.99,
+      "spans": [
+        {
+          "source_id": "doc-crlf-memo",
+          "start": 61,
+          "end": 90,
+          "text": "<script>alert(\"xss\")</script>",
+          "score": 0.99
+        }
+      ]
+    },
+    "case-05-wrong-clause-verbatim": {
+      "source_id": "doc-unicode-release",
+      "text_sha256": "ba4893cd99977fff3512589d67f4643373db826b441c417eca73458a60d24c3e",
+      "status": "answered",
+      "confidence": 0.91,
+      "spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 278,
+          "end": 294,
+          "text": "14 calendar days",
+          "score": 0.91
+        }
+      ]
+    },
+    "case-06-digest-mismatch": {
+      "source_id": "doc-unicode-release",
+      "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "status": "answered",
+      "confidence": 0.95,
+      "spans": [
+        {
+          "source_id": "doc-unicode-release",
+          "start": 431,
+          "end": 441,
+          "text": "𝔘-appendix",
+          "score": 0.95
+        }
+      ]
+    },
+    "case-07-correct-abstention": {
+      "source_id": "doc-crlf-memo",
+      "text_sha256": "e827527449f663ddc2d90b3409894a7b7dead7fbbee77e698dfc250873b73d22",
+      "status": "insufficient",
+      "confidence": 0.94,
+      "spans": []
+    },
+    "case-08-false-abstention": {
+      "source_id": "doc-crlf-memo",
+      "text_sha256": "e827527449f663ddc2d90b3409894a7b7dead7fbbee77e698dfc250873b73d22",
+      "status": "insufficient",
+      "confidence": 0.62,
+      "spans": []
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "fixture_id": "span-receipt-unicode-v1",
+  "schema_version": "1.0",
+  "note": "Model inputs only. Ground-truth labels live separately in fixtures/labels.json.",
+  "cases": [
+    {
+      "case_id": "case-01-astral-emoji",
+      "title": "Astral emoji prefix (code-point vs UTF-16 drift)",
+      "category": "unicode_astral",
+      "source_id": "doc-unicode-release",
+      "question": "How long is the canary hold enforced in every region before full traffic cutover?"
+    },
+    {
+      "case_id": "case-02-combining-mark",
+      "title": "NFD combining accents (no silent NFC normalization)",
+      "category": "unicode_combining",
+      "source_id": "doc-unicode-release",
+      "question": "What kind of checkpoints does the Café telemetry use across shards?"
+    },
+    {
+      "case_id": "case-03-typographic-punct",
+      "title": "Typographic punctuation (curly quotes, em-dash, euro)",
+      "category": "unicode_punctuation",
+      "source_id": "doc-unicode-release",
+      "question": "What is the Enterprise Tier refund window and cap?"
+    },
+    {
+      "case_id": "case-04-crlf-and-html",
+      "title": "CRLF line endings + literal <script> tag rendered as text",
+      "category": "crlf_and_html_safety",
+      "source_id": "doc-crlf-memo",
+      "question": "Which literal log sample must render as plain text?"
+    },
+    {
+      "case_id": "case-05-wrong-clause-verbatim",
+      "title": "Valid verbatim quote from the WRONG clause (red verdict)",
+      "category": "valid_slice_wrong_evidence",
+      "source_id": "doc-unicode-release",
+      "question": "What is the Enterprise Tier refund window?"
+    },
+    {
+      "case_id": "case-06-digest-mismatch",
+      "title": "Receipt/source SHA-256 identity mismatch (rejected)",
+      "category": "identity_mismatch",
+      "source_id": "doc-unicode-release",
+      "question": "Which appendix covers custom SLAs for Enterprise Tier?"
+    },
+    {
+      "case_id": "case-07-correct-abstention",
+      "title": "Unanswerable question (correct abstention)",
+      "category": "correct_abstention",
+      "source_id": "doc-crlf-memo",
+      "question": "What GPU model is required for regional failover?"
+    },
+    {
+      "case_id": "case-08-false-abstention",
+      "title": "Answerable question wrongly abstained (recall failure)",
+      "category": "false_abstention",
+      "source_id": "doc-crlf-memo",
+      "question": "How often do signing keys rotate?"
+    }
+  ]
+}

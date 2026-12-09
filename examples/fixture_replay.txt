@@ -1,0 +1,44 @@
+==============================================================================================
+span-receipt :: unicode :: SYNTHETIC FIXTURE REPLAY (live not run)
+==============================================================================================
+NOTE: Offline synthetic fixture replay — live not run. Metrics below demonstrate verifier behavior, not live model accuracy.
+
+CASE ID                        ID   SLICE EVID  ABST  JS_OK VERDICT                     
+----------------------------------------------------------------------------------------------
+case-01-astral-emoji           YES  YES   YES   NO    NO    PASS correct_citation       
+case-02-combining-mark         YES  YES   YES   NO    NO    PASS correct_citation       
+case-03-typographic-punct      YES  YES   YES   NO    NO    PASS correct_citation       
+case-04-crlf-and-html          YES  YES   YES   NO    NO    PASS correct_citation       
+case-05-wrong-clause-verbatim  YES  YES   NO    NO    NO    FAIL valid_slice_wrong_evidence
+case-06-digest-mismatch        NO   NO    NO    NO    n/a   FAIL identity_mismatch      
+case-07-correct-abstention     YES  n/a   n/a   YES   n/a   PASS correct_abstention     
+case-08-false-abstention       YES  n/a   NO    YES   n/a   FAIL missed_answer          
+----------------------------------------------------------------------------------------------
+Key Comparisons (Code-Point vs Naive JS UTF-16 & Failure Modes):
+  - case-01-astral-emoji [87:108 L2:C43-L2:C63, UTF-16 drift +2]:
+      Python code-point : '45-minute canary hold'
+      Naive JS UTF-16   : 'a 45-minute canary ho' (MISMATCH)
+  - case-02-combining-mark [187:212 L3:C50-L3:C74, UTF-16 drift +3]:
+      Python code-point : 'résumé-safe checkpoints'
+      Naive JS UTF-16   : 'es résumé-safe checkpoi' (MISMATCH)
+  - case-03-typographic-punct [377:425 L5:C52-L5:C99, UTF-16 drift +3]:
+      Python code-point : '“30 calendar days” of invoice date (€25,000 cap)'
+      Naive JS UTF-16   : 'in “30 calendar days” of invoice date (€25,000 c' (MISMATCH)
+  - case-04-crlf-and-html [61:90 L2:C29-L2:C57, UTF-16 drift +1]:
+      Python code-point : '<script>alert("xss")</script>'
+      Naive JS UTF-16   : ' <script>alert("xss")</script' (MISMATCH)
+  - case-05-wrong-clause-verbatim [278:294 L4:C51-L4:C66, UTF-16 drift +3]:
+      Python code-point : '14 calendar days'
+      Naive JS UTF-16   : 'n “14 calendar d' (MISMATCH)
+      [RED VERDICT]     : Valid verbatim slice, but WRONG CLAUSE (expected '30 calendar days')
+  - case-06-digest-mismatch: REJECTED before slicing (source_digest_mismatch: claimed 000000000000... != actual ba4893cd9997...)
+  - case-07-correct-abstention: Correct abstention (status=insufficient, 0 spans)
+  - case-08-false-abstention: [RECALL FAIL] False abstention; expected 'every 90 days'
+
+Summary:
+  Overall passed           : 5/8 (identity valid: 7/8, identity rejected: 1)
+  Valid slices (cited)     : 5/6 (valid-but-wrong-evidence: 1)
+  Answerable recall        : 4/7 (false abstentions: 1)
+  Unanswerable abstention  : 1/1
+  Naive JS UTF-16 failures : 5/5 valid code-point spans
+  Live API status          : live not run
