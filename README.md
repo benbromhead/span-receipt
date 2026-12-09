@@ -24,8 +24,8 @@ Measured run of `python -m demo unicode --mode live` against Lanius `osp-gen1` (
 | Naive JS highlight bugs caught | **8/8** live highlights shifted under naive JS UTF-16 `text.slice()` (`+1` to `+3` code units) |
 | Billed input tokens | **1,062 tokens** (`132.75` tokens per pass) |
 | Measured cost | **$0.000032 USD** (`$3.186e-05` exact) |
-| Provider compute latency (`latency_ms`) | **8.7 ms** avg (`7.7–9.9 ms` across 8 calls) |
-| End-to-end client latency | **913.7 ms** avg (`892.3–937.6 ms`, **7.31 s** total across 8 calls) |
+| Provider compute latency (`latency_ms`) | **7.1 ms** avg (`5.8–8.7 ms` across 8 calls) |
+| End-to-end client latency | **784.7 ms** avg (`733.0–834.4 ms`, **6.28 s** total across 8 calls) |
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 
